@@ -39,7 +39,7 @@ def test_call_is_recorded_with_feature_and_reported_cost(monkeypatch):
 
     asyncio.run(score_article())
 
-    assert sent["extra_body"] == {"include_reasoning": False, "usage": {"include": True}}
+    assert sent["extra_body"] == {"reasoning": {"effort": "minimal", "exclude": True}, "usage": {"include": True}}
     assert len(written) == 1
     inc = written[0][1]["$inc"]
     assert inc["cost_usd"] == 0.0123

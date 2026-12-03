@@ -178,3 +178,7 @@ Rohit: incidents affecting the Army's image matter even with no security angle (
 
 ## 2026-11-25 — fix/reports-bangladesh-myanmar-filter (Source Monitors in header)
 The Source Monitors bar now sits in the Dashboard header next to Fetch Intel, compact, showing the Social Media Pulse (▲ positive / ▼ negative %). Clicking it opens or closes the source cards under the header. Fetch Intel opens them by itself and folds them 1.5 min after the last card stops fetching; if they were opened by hand they stay open. The bar's own "Scan Social Media" button was removed because it duplicated Fetch Intel. Checked in a mock preview: hid 90 s after fetching ended; phone layout fine.
+
+## 2026-12-03 — fix/reports-bangladesh-myanmar-filter (AI model withdrawn, no news shown)
+No new news was shown from 1 Dec ~18:00 IST: OpenRouter withdrew Gemini 2.5 Flash, so every AI grading call failed and 2,840 collected items stayed hidden. Rohit chose the stronger replacement, Gemini 3.6 Flash (about $3.50/day, backlog about $8). It always "thinks", so thinking is set to minimal and short answers get extra room (one place: `llm_client.py`).
+If the model is withdrawn again the app uses Gemini 3.5 Flash-Lite by itself; admins get an alert when grading stops or the backup is in use (`ai_health.py`). Daily Briefs of 2 and 3 Dec were built without AI. 639 offline tests passed; not yet proven with a live AI call (no key locally). The switched-off cheap first pass still names Gemini 2.5 Flash-Lite: replace it before ever turning that on.

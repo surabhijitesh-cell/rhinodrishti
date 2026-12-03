@@ -361,7 +361,7 @@ async def classify_and_analyze_article(article, source_hint: str = "") -> dict:
 
 
 async def classify_once(article, model: str = MODEL, content_chars: int = 2000) -> dict:
-    """Classify and analyze a news article using Gemini 2.5 Flash with enhanced military intelligence prompt.
+    """Classify and analyze a news article using the main AI model with enhanced military intelligence prompt.
     Dynamically injects analyst feedback bias when available.
 
     Accepts two calling conventions for backward-compatibility:
@@ -411,14 +411,14 @@ async def classify_once(article, model: str = MODEL, content_chars: int = 2000) 
             client = get_client()
             response = await client.chat.completions.create(
                 model=model,
-                max_tokens=4096,  # bumped: Gemini 2.5 Flash thinking uses tokens before JSON
+                max_tokens=4096,
                 temperature=0.0,
                 response_format={"type": "json_object"},
                 messages=[
                     {"role": "system", "content": system_text},
                     {"role": "user", "content": f"Analyze this article:\n\n{article_text}"},
                 ],
-                extra_body={"include_reasoning": False},  # disable thinking — saves tokens + cost
+                extra_body={"include_reasoning": False},
             )
 
 

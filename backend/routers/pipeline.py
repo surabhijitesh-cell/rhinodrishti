@@ -1176,6 +1176,11 @@ async def analyze_unprocessed_items():
     logger.info(f"  Remaining unprocessed: {remaining}")
     logger.info(f"  Rate limit hits: {rate_limit_hits}")
 
+    from ai_health import alert_if_unhealthy
+    await alert_if_unhealthy(
+        graded=success + not_relevant, failed=len(failed_items) + rate_limit_hits,
+        last_error=failed_items[-1].get("_classify_error", "") if failed_items else "")
+
     try:
         from filter_metrics import record_cycle
         await record_cycle(

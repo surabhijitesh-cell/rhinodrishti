@@ -106,6 +106,16 @@ MODEL_PRICING: dict[str, dict] = {
         "cache_write": 0.0, "cache_read": 0.0,
     },
     # Gemini via OpenRouter (prefixed model names)
+    "google/gemini-3.6-flash": {
+        "provider": "gemini",
+        "input": 0.75, "output": 3.75,
+        "cache_write": 0.0, "cache_read": 0.075,
+    },
+    "google/gemini-3.5-flash-lite": {
+        "provider": "gemini",
+        "input": 0.30, "output": 2.50,
+        "cache_write": 0.0, "cache_read": 0.03,
+    },
     "google/gemini-2.5-flash": {
         "provider": "gemini",
         "input": 0.30, "output": 2.50,

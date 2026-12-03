@@ -1,22 +1,56 @@
 """
 Shared AI clients for Rhino Drishti.
 
-Primary:  Gemini 2.5 Flash via OpenRouter — Stage 2 full classification.
-Fallback: Claude Haiku 4.5 (Anthropic) — kept as legacy, not actively used.
+Primary:  Gemini 3.6 Flash via OpenRouter ($0.75/$3.75 per MTok, Dec 2026).
+Backup:   Gemini 3.5 Flash-Lite, used by itself if the primary is withdrawn.
+Fallback: Claude Haiku 4.5 (Anthropic) — only when OpenRouter keeps rate-limiting.
 
-Gemini 2.5 Flash is cheaper than Haiku ($0.30/$2.50 vs $0.80/$4.00 per MTok, Nov 2026)
-and achieves near-identical accuracy on the 10-step structured JSON NER prompt.
+Gemini 2.5 Flash was withdrawn by OpenRouter on 1 Dec 2026, which stopped all
+AI grading for two days; hence the backup model and the alert in ai_health.py.
 
 Using OpenRouter (openrouter.ai/api/v1) instead of generativelanguage.googleapis.com
 because Render's US servers are geo-blocked by Gemini's free-tier API restrictions.
 OpenRouter routes through globally available infrastructure.
 """
+import logging
 import os
 import sys
 import time as _time
 
 # ── Primary model ─────────────────────────────────────────────────────────────
-MODEL = "google/gemini-2.5-flash"
+MODEL = "google/gemini-3.6-flash"
+# Used for a call only when OpenRouter says MODEL is no longer available.
+BACKUP_MODEL = "google/gemini-3.5-flash-lite"
+# Both models always think before answering and the thinking counts towards
+# max_tokens, so it is kept minimal and short answers get room for it.
+THINKING_HEADROOM_TOKENS = 1024
+
+logger = logging.getLogger(__name__)
+_backup_used_at: float = 0.0
+
+
+def backup_model_used_within(seconds: float) -> bool:
+    return _backup_used_at > 0 and _time.time() - _backup_used_at < seconds
+
+
+def _is_model_withdrawn(error: Exception) -> bool:
+    """True when OpenRouter refuses the model itself, not this particular request."""
+    if getattr(error, "status_code", None) not in (400, 404):
+        return False
+    text = str(error).lower()
+    return "no endpoints found" in text or "not a valid model" in text or "model not found" in text
+
+
+def _request_kwargs(kwargs: dict) -> dict:
+    """Call arguments with usage reporting on and, for our models, minimal thinking."""
+    extra = {**(kwargs.get("extra_body") or {}), "usage": {"include": True}}
+    out = {**kwargs, "extra_body": extra}
+    if kwargs.get("model") in (MODEL, BACKUP_MODEL):
+        extra.pop("include_reasoning", None)  # older switch for the same thing
+        extra["reasoning"] = {"effort": "minimal", "exclude": True}
+        if kwargs.get("max_tokens"):
+            out["max_tokens"] = kwargs["max_tokens"] + THINKING_HEADROOM_TOKENS
+    return out
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -27,7 +61,7 @@ _gemini_client = None
 
 
 def get_client():
-    """Return (or lazily create) the shared async Gemini 2.5 Flash client via OpenRouter.
+    """Return (or lazily create) the shared async OpenRouter client.
 
     Used by ai_pipeline.py for Stage 2 full classification and brief generation.
     Raises RuntimeError if OPENROUTER_API_KEY is not set.
@@ -64,9 +98,16 @@ def _with_usage_tracking(client):
         return _tracked(feature, args, kwargs)
 
     async def _tracked(feature, args, kwargs):
-        # Ask OpenRouter to include the real charge in the response.
-        kwargs["extra_body"] = {**(kwargs.get("extra_body") or {}), "usage": {"include": True}}
-        response = await create(*args, **kwargs)
+        global _backup_used_at
+        try:
+            response = await create(*args, **_request_kwargs(kwargs))
+        except Exception as e:
+            if kwargs.get("model") != MODEL or not _is_model_withdrawn(e):
+                raise
+            logger.error(f"AI model {MODEL} is no longer available ({str(e)[:120]}); using {BACKUP_MODEL}")
+            kwargs = {**kwargs, "model": BACKUP_MODEL}
+            response = await create(*args, **_request_kwargs(kwargs))
+            _backup_used_at = _time.time()
         try:
             usage = getattr(response, "usage", None)
             if usage:
@@ -92,7 +133,7 @@ get_gemini_client = get_client
 # ── Gemini model constant (also exported so importers can reference it) ───────
 GEMINI_FLASH_MODEL = MODEL
 # Short alias without vendor prefix — useful for usage_tracker model key lookups
-GEMINI_FLASH_MODEL_SHORT = "gemini-2.5-flash"
+GEMINI_FLASH_MODEL_SHORT = MODEL.split("/")[-1]
 
 
 # ── Anthropic model constant (used by documents/training analysis endpoints) ──
