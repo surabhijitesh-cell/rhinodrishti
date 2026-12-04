@@ -50,8 +50,8 @@ def test_other_models_are_sent_unchanged(monkeypatch):
 
 
 @pytest.mark.parametrize("error", [
-    ApiError(404, "No endpoints found for google/gemini-3.6-flash."),
-    ApiError(400, "google/gemini-3.6-flash is not a valid model ID"),
+    ApiError(404, "No endpoints found for some-model."),
+    ApiError(400, "some-model is not a valid model ID"),
 ])
 def test_withdrawn_model_switches_to_the_backup(monkeypatch, error):
     client, sent = _client(monkeypatch, error)

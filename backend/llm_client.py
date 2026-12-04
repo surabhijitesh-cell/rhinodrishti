@@ -1,8 +1,9 @@
 """
 Shared AI clients for Rhino Drishti.
 
-Primary:  Gemini 3.6 Flash via OpenRouter ($0.75/$3.75 per MTok, Dec 2026).
-Backup:   Gemini 3.5 Flash-Lite, used by itself if the primary is withdrawn.
+Primary:  Gemini 3.5 Flash-Lite via OpenRouter ($0.30/$2.50 per MTok, Dec 2026).
+Backup:   Gemini 3.6 Flash, used by itself if the primary is withdrawn. It graded
+          well on 4 Dec 2026 but cost about $4.15 a day.
 Fallback: Claude Haiku 4.5 (Anthropic) — only when OpenRouter keeps rate-limiting.
 
 Gemini 2.5 Flash was withdrawn by OpenRouter on 1 Dec 2026, which stopped all
@@ -18,9 +19,9 @@ import sys
 import time as _time
 
 # ── Primary model ─────────────────────────────────────────────────────────────
-MODEL = "google/gemini-3.6-flash"
+MODEL = "google/gemini-3.5-flash-lite"
 # Used for a call only when OpenRouter says MODEL is no longer available.
-BACKUP_MODEL = "google/gemini-3.5-flash-lite"
+BACKUP_MODEL = "google/gemini-3.6-flash"
 # Both models always think before answering and the thinking counts towards
 # max_tokens, so it is kept minimal and short answers get room for it.
 THINKING_HEADROOM_TOKENS = 1024

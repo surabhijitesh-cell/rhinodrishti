@@ -20,7 +20,7 @@ def health_problem(graded: int, failed: int, last_error: str, on_backup: bool):
                 f"Check the balance at openrouter.ai/credits first. Last error: {last_error or 'unknown'}")
     if on_backup:
         return ("ai_backup_model", "Main AI model withdrawn: the app is using its backup",
-                "News is still being graded, by a cheaper backup model. The main model needs replacing.")
+                "News is still being graded, by a costlier backup model. The main model needs replacing.")
     return None
 
 

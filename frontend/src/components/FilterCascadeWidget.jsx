@@ -47,7 +47,7 @@ const STAGE_META = [
   },
   {
     key: "stage2",
-    label: "Stage 2 — Gemini 3.6 Flash",
+    label: "Stage 2 — Gemini 3.5 Flash-Lite",
     color: "bg-violet-500",
     bgLight: "bg-violet-500/10",
     cost: "~$0.70/day",
