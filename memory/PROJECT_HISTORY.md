@@ -186,3 +186,6 @@ If the model is withdrawn again the app uses Gemini 3.5 Flash-Lite by itself; ad
 ## 2026-12-04 — fix/reports-bangladesh-myanmar-filter (cheaper AI model on trial)
 Gemini 3.6 Flash graded about 680 stories well overnight but cost $0.0035 each (about $4.15/day, against $1.75 for the old model); OpenRouter credits ran out about 04:00 IST on 4 Dec with about 2,570 stories waiting. Rohit asked to try Gemini 3.5 Flash-Lite (estimated $2/day): now the main model, with 3.6 Flash as the backup.
 To do after deploy and top-up: check the first 30 stories it grades; a Lite model wrongly rejected 24 of 25 in November. To go back, swap MODEL and BACKUP_MODEL in `llm_client.py`. Daily Briefs of 2 and 3 Dec still need regenerating once the backlog clears.
+
+## 2026-12-05 — fix/reports-bangladesh-myanmar-filter (cheaper AI model checked)
+Credits arrived; grading resumed on 5 Dec about 04:45 IST on Gemini 3.5 Flash-Lite with no failures. It keeps 22% of stories it grades (3.6 Flash 26%, old 2.5 Flash 49%). Kept stories look right (KNF/Bandarban, Arakan, Hasina, Manipur sessions); rejects are mostly jobs, festivals, lottery, vlogs. A few borderline rejects ("threat to occupy Bangladesh", Tripura lawyers' protest, GHADC polls). Cost $0.0021 per story (3.6: $0.0035, old: $0.0014), about $2.45/day. Decision: keep Lite and watch; backlog 1,615 at 15:09 UTC.
