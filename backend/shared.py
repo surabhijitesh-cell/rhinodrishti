@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from motor.motor_asyncio import AsyncIOMotorClient
 from fastapi import WebSocket
 from dotenv import load_dotenv
+from region_packs import pack
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -51,24 +52,11 @@ THREAT_CATEGORIES = [
     "Military Operations", "Economic/Trade"
 ]
 SEVERITY_LEVELS = ["low", "medium", "high", "critical"]
-NER_STATES = ["Assam", "Meghalaya", "Mizoram", "Manipur", "Arunachal Pradesh", "Tripura"]
-MONITORED_REGIONS = NER_STATES + ["Bangladesh", "Myanmar"]
-BORDER_COUNTRIES = ["Bangladesh", "Myanmar"]
+NER_STATES = pack.NER_STATES  # region data: region_packs/
+MONITORED_REGIONS = pack.MONITORED_REGIONS  # region data: region_packs/
+BORDER_COUNTRIES = pack.BORDER_COUNTRIES  # region data: region_packs/
 
-TWITTER_ACCOUNTS_TO_MONITOR = [
-    {"handle": "@adgpi", "name": "ADG PI - Indian Army", "category": "defense", "url": "https://twitter.com/adgpi"},
-    {"handle": "@IAF_MCC", "name": "Indian Air Force", "category": "defense", "url": "https://twitter.com/IAF_MCC"},
-    {"handle": "@indiannavy", "name": "Indian Navy", "category": "defense", "url": "https://twitter.com/indiannavy"},
-    {"handle": "@easterncomd", "name": "Eastern Command - Indian Army", "category": "defense", "url": "https://twitter.com/easterncomd"},
-    {"handle": "@DefenceMinIndia", "name": "Ministry of Defence", "category": "government", "url": "https://twitter.com/DefenceMinIndia"},
-    {"handle": "@MEAIndia", "name": "Ministry of External Affairs", "category": "government", "url": "https://twitter.com/MEAIndia"},
-    {"handle": "@HMOIndia", "name": "Home Ministry", "category": "government", "url": "https://twitter.com/HMOIndia"},
-    {"handle": "@PMOIndia", "name": "Prime Minister's Office", "category": "government", "url": "https://twitter.com/PMOIndia"},
-    {"handle": "@BSF_India", "name": "Border Security Force", "category": "paramilitary", "url": "https://twitter.com/BSF_India"},
-    {"handle": "@crpf_sab", "name": "CRPF", "category": "paramilitary", "url": "https://twitter.com/crpf_sab"},
-    {"handle": "@official_dgar", "name": "Assam Rifles", "category": "paramilitary", "url": "https://twitter.com/official_dgar"},
-    {"handle": "@ITBP_official", "name": "ITBP", "category": "paramilitary", "url": "https://twitter.com/ITBP_official"},
-]
+TWITTER_ACCOUNTS_TO_MONITOR = pack.TWITTER_ACCOUNTS_TO_MONITOR  # region data: region_packs/
 
 # ============================================================
 # Pydantic Models
