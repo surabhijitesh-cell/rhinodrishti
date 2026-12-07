@@ -32,12 +32,30 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from source_health import record_error, record_success
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
 # ── Default seeds ─────────────────────────────────────────────────────────────
-DEFAULT_CHANNELS = pack.TELEGRAM_CHANNELS  # region data: region_packs/
+DEFAULT_CHANNELS = [
+    # Official defense / government
+    {"username": "MODIndia",           "name": "Ministry of Defence India",    "category": "government"},
+    {"username": "MEAIndia",           "name": "Ministry of External Affairs", "category": "government"},
+    {"username": "BSFIndia",           "name": "BSF India",                    "category": "paramilitary"},
+    # Northeast India media
+    {"username": "eastmojo",           "name": "East Mojo",                    "category": "northeast_media"},
+    {"username": "nenownews",          "name": "NE Now News",                  "category": "northeast_media"},
+    {"username": "morungexpress",      "name": "Morung Express",               "category": "northeast_media"},
+    {"username": "theshillongtimes",   "name": "The Shillong Times",           "category": "northeast_media"},
+    {"username": "ImphalFreePress",    "name": "Imphal Free Press",            "category": "northeast_media"},
+    {"username": "NagalandPost",       "name": "Nagaland Post",                "category": "northeast_media"},
+    # National security news
+    {"username": "ThePrintIndia",      "name": "The Print",                    "category": "national_media"},
+    {"username": "TheWireNews",        "name": "The Wire",                     "category": "national_media"},
+    {"username": "ANI",                "name": "ANI News",                     "category": "national_media"},
+    # Border / security watch channels (public OSINT)
+    {"username": "NortheastIntelligence", "name": "NE Intelligence Watch",    "category": "osint"},
+    {"username": "IndiaChinaBorder",   "name": "India-China Border Watch",    "category": "osint"},
+]
 
 
 def _credentials():

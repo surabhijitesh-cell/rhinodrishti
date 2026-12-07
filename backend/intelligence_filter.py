@@ -4,7 +4,6 @@ import logging
 from datetime import datetime, timezone
 
 from llm_client import get_client, MODEL
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
@@ -56,14 +55,13 @@ REJECT_SUBSTRING = [
     'stock market tip', 'mutual fund', 'crypto price', 'bitcoin price',
 ]
 
-# Security signals for any region; region_packs add their own (REGION_ACCEPT_KEYWORDS).
-COMMON_ACCEPT_KEYWORDS = [
+HARD_ACCEPT_KEYWORDS = [
     # ============================================================
     # A. INSURGENCY / MILITANCY
     # ============================================================
     'insurgent', 'insurgency', 'militant', 'militancy', 'separatist', 'rebel', 'extremist',
-    'pla',
-    'cadre', 'underground outfit',
+    'ulfa', 'nscn', 'pla', 'prepak', 'unlf', 'kcp', 'hnlc', 'gnla', 'ndfb', 'klo',
+    'nlft', 'kuki militant', 'meitei armed', 'cadre', 'underground outfit',
     'ambush', 'encounter', 'gunfight', 'firing', 'ied', 'landmine', 'bomb blast',
     'grenade', 'explosive recovered', 'arms cache', 'arms recovery',
     'ceasefire', 'surrender', 'recruitment drive', 'extortion', 'abduct', 'kidnap',
@@ -74,26 +72,35 @@ COMMON_ACCEPT_KEYWORDS = [
     # ============================================================
     'military', 'army', 'navy', 'air force', 'defence', 'defense', 'weapon', 'ammunition',
     'missile', 'artillery', 'tank', 'warship', 'fighter jet', 'helicopter gunship',
-    'bsf', 'crpf', 'itbp', 'ssb', 'nsg', 'marcos', 'para sf', 'cobra',
-    'pla army',
+    'bsf', 'crpf', 'assam rifles', 'itbp', 'ssb', 'nsg', 'marcos', 'para sf', 'cobra',
+    'bgb', 'border guard bangladesh', 'tatmadaw', 'myanmar army', 'pla army',
     'security forces', 'paramilitary', 'special forces',
 
     # ============================================================
     # C. BORDER / CROSS-BORDER
     # ============================================================
     'border', 'infiltration', 'cross-border', 'smuggling', 'trafficking', 'narcotics',
-    'drug bust', 'heroin', 'methamphetamine', 'opium', 'poppy cultivation',
+    'drug bust', 'heroin', 'yaba', 'methamphetamine', 'opium', 'poppy cultivation',
     'arms haul', 'weapon seizure', 'illegal immigration', 'illegal immigrant',
-    'deportation', 'refugee', 'fencing', 'border outpost',
-    'chinese incursion', 'lac',
+    'deportation', 'rohingya', 'refugee', 'fencing', 'border outpost',
+    'chinese incursion', 'lac', 'doklam', 'tawang sector', 'bum la',
+    'chin state', 'kachin', 'arakan', 'pdf myanmar', 'junta',
 
     # ============================================================
     # D. COMMUNAL / ETHNIC TENSION
     # ============================================================
     'communal', 'communal tension', 'riot', 'mob lynch', 'lynching', 'curfew',
     'section 144', 'prohibitory order', 'ethnic clash', 'tribal clash',
-    'inter-community', 'land dispute', 'caa', 'nrc',
-    'mob attack',
+    'kuki', 'meitei', 'naga', 'bodo', 'karbi', 'dimasa', 'hmar', 'zomi',
+    # Meghalaya ethnic communities (previously missing — critical for local coverage)
+    'khasi', 'garo', 'jaintia', 'hajong', 'koch', 'biate', 'pnar', 'war tribe',
+    'rabha', 'boro kachari',
+    'inter-community', 'land dispute', 'ilp', 'inner line permit', 'caa', 'nrc',
+    'illegal settler', 'mob attack',
+    # Meghalaya-specific social unrest triggers
+    'murder in meghalaya', 'killing in meghalaya', 'shillong unrest',
+    'meghalaya bandh', 'meghalaya protest', 'shillong violence',
+    'local vs non-local', 'settler issue meghalaya', 'indigenous meghalaya',
 
     # ============================================================
     # E. POLITICAL UNREST
@@ -126,12 +133,13 @@ COMMON_ACCEPT_KEYWORDS = [
     # H. INFRASTRUCTURE IMPACT
     # ============================================================
     'bridge collapse', 'road cave', 'tunnel collapse', 'highway block',
-    'national highway block',
+    'nh-37', 'nh-44', 'nh-2', 'national highway block',
     'railway derail', 'train derail', 'track damage', 'station closed',
     'airport closure', 'flight cancel', 'power outage', 'blackout',
     'grid failure', 'water supply', 'pipeline burst',
     'internet shutdown', 'mobile network down', 'tower attack',
-    'dam release', 'hydroelectric',
+    'dam release', 'hydroelectric', 'subansiri dam', 'tipaimukh',
+    'siliguri corridor', "chicken's neck",
 
     # ============================================================
     # I. FINANCIAL / ECONOMIC
@@ -139,7 +147,7 @@ COMMON_ACCEPT_KEYWORDS = [
     'gst evasion', 'revenue loss', 'budget cut', 'bank fraud', 'scam crore',
     'ponzi', 'chit fund', 'npa', 'loan default', 'msme crisis',
     'industrial shutdown', 'factory close', 'mass layoff',
-    'oil refinery',
+    'oil refinery', 'numaligarh', 'digboi', 'tea garden', 'tea industry',
     'plantation crisis', 'gi tag', 'export ban', 'fuel price hike',
     'illegal mining', 'coal mining', 'sand mafia', 'stone quarry',
 
@@ -160,18 +168,20 @@ COMMON_ACCEPT_KEYWORDS = [
     'espionage', 'intelligence agency',
 
     # ============================================================
-    # L. WILDLIFE / ENVIRONMENT
+    # L. WILDLIFE / ENVIRONMENT (NER-specific security)
     # ============================================================
-    'poaching', 'tiger poach', 'elephant poach',
+    'poaching', 'rhino poach', 'tiger poach', 'elephant poach',
     'man-animal conflict', 'illegal logging', 'timber smuggling',
-    'oil spill', 'gas leak',
+    'kaziranga', 'manas national', 'namdapha', 'dampa sanctuary',
+    'oil spill', 'gas leak', 'baghjan', 'river dolphin',
 
     # ============================================================
     # M. CHINA / GEOPOLITICAL
     # ============================================================
     'china', 'pla china', 'beijing', 'xi jinping', 'tibet', 'lhasa',
-    'cpec', 'bri belt road', 'galwan',
-    'pangong', 'g20', 'quad',
+    'cpec', 'bri belt road', 'arunachal claim', 'zangnan', 'galwan',
+    'pangong', 'g20', 'quad', 'act east', 'kaladan', 'trilateral highway',
+    'bangladesh pm', 'hasina', 'yunus', 'myanmar coup', 'min aung hlaing',
     'asean', 'bimstec',
 
     # ============================================================
@@ -179,10 +189,38 @@ COMMON_ACCEPT_KEYWORDS = [
     # ============================================================
     'nuclear', 'submarine', 'aircraft carrier', 'radar', 'surveillance',
     'drone', 'uav', 'diplomatic', 'sanctions', 'treaty',
-]
-HARD_ACCEPT_KEYWORDS = COMMON_ACCEPT_KEYWORDS + pack.REGION_ACCEPT_KEYWORDS
 
-GEO_RELEVANT = pack.GEO_RELEVANT  # region data: region_packs/
+    # ============================================================
+    # O. NER GEOGRAPHIC (broad accept)
+    # ============================================================
+    'northeast india', 'north east india', 'north-east india',
+    'manipur', 'assam', 'meghalaya', 'mizoram', 'tripura',
+    'arunachal', 'nagaland', 'sikkim', 'west bengal',
+]
+
+GEO_RELEVANT = [
+    # NER states
+    'assam', 'meghalaya', 'mizoram', 'manipur', 'arunachal', 'tripura',
+    'nagaland', 'sikkim', 'west bengal',
+    'northeast india', 'north east india', 'north-east india', 'ner ',
+    # NER cities
+    'guwahati', 'imphal', 'shillong', 'itanagar', 'agartala', 'aizawl', 'gangtok',
+    'dispur', 'dimapur', 'kohima', 'tinsukia', 'dibrugarh', 'silchar', 'tezpur',
+    'kokrajhar', 'jorhat', 'churachandpur', 'moreh', 'dawki', 'tawang', 'changlang',
+    'tura', 'cherrapunji', 'lunglei', 'champhai',
+    # West Bengal / Siliguri corridor
+    'siliguri', 'jalpaiguri', 'cooch behar', 'alipurduar', 'darjeeling',
+    'kalimpong', 'kurseong', "chicken's neck", 'siliguri corridor', 'terai',
+    # Bhutan
+    'bhutan', 'thimphu', 'phuentsholing',
+    # Bangladesh
+    'bangladesh', 'dhaka', 'chittagong', 'sylhet', "cox's bazar", 'rangpur',
+    # Myanmar
+    'myanmar', 'naypyidaw', 'yangon', 'mandalay', 'rakhine', 'sittwe',
+    'chin state', 'sagaing', 'kachin',
+    # Tibet/China border zones
+    'tibet', 'lhasa',
+]
 
 # Pre-compile word-boundary patterns for efficiency
 _COMPILED_WB_PATTERNS = [re.compile(p, re.IGNORECASE) for p in REJECT_WORD_BOUNDARY]
@@ -271,7 +309,7 @@ def hard_filter(article: dict) -> tuple:
         return False, f"hard_reject_content:{reject_match}"
 
     # RULE 2: Bangladesh/Myanmar feeds always accepted (after reject check)
-    if source_region in pack.ALWAYS_ACCEPT_SOURCE_REGIONS:
+    if source_region in ("bangladesh", "myanmar"):
         return True, "source_region_relevant"
 
     # RULE 3: Hard accept on security signals
@@ -285,7 +323,7 @@ def hard_filter(article: dict) -> tuple:
         return True, f"geo_relevant:{hits[0]}"
 
     # RULE 5: NER sources accepted by default (only after passing reject check)
-    if source_region in pack.HOME_SOURCE_REGIONS:
+    if source_region in ("ner", "ner "):
         return True, "ner_source"
 
     # RULE 6: National/international with no signals -> reject

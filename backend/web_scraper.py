@@ -8,12 +8,36 @@ import re
 from datetime import datetime, timezone
 from bs4 import BeautifulSoup
 import uuid
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
 # Sites to scrape (no usable RSS feed)
-SCRAPE_TARGETS = pack.SCRAPE_TARGETS  # region data: region_packs/
+SCRAPE_TARGETS = [
+    {
+        "name": "SATP",
+        "url": "https://www.satp.org/terrorism-assessment/india-northeast",
+        "category": "security_research",
+        "region": "NER",
+        "selectors": {"articles": "div.assessment-content a, div.news-item a, table.news-table a"},
+        "priority": "high",
+    },
+    {
+        "name": "Ukhrul Times",
+        "url": "https://ukhrultimes.com/",
+        "category": "regional",
+        "region": "NER",
+        "selectors": {"articles": "h2.entry-title a, h3.entry-title a, article a[rel='bookmark']"},
+        "priority": "high",
+    },
+    {
+        "name": "Frontier Myanmar",
+        "url": "https://www.frontiermyanmar.net/en/",
+        "category": "cross_border",
+        "region": "Myanmar",
+        "selectors": {"articles": "h2 a, h3 a, .post-title a, article a"},
+        "priority": "high",
+    },
+]
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",

@@ -51,16 +51,32 @@ ACTOR_FACEBOOK = "scraper_one/facebook-posts-search"
 # ── Region seeds — reuse the app's existing NER state list, don't invent one ─
 from source_health import record_error, record_success
 from shared import NER_STATES # ["Assam", "Meghalaya", "Mizoram", "Manipur", "Arunachal Pradesh", "Tripura"]
-from region_packs import pack
 
 # Instagram accounts followed, as {newest posts taken per account each fetch:
 # [accounts]}. Every name returned live posts on 17 Nov 2026. Order of weight
 # is Rohit's: Bangladesh, Assam, Meghalaya, Tripura, Mizoram, Manipur. No
 # working Tripura- or Manipur-only news account was found — the NE-wide
 # accounts cover those two states.
-INSTAGRAM_ACCOUNTS = pack.INSTAGRAM_ACCOUNTS  # region data: region_packs/
+INSTAGRAM_ACCOUNTS = {
+    4: [  # Assam
+        "pratidintime", "guwahatiplus", "news18assamne",
+    ],
+    3: [
+        # Bangladesh — the largest share by number of accounts
+        "dhakatribune", "prothomalo", "dailystar_bd", "thebusinessstandard",
+        "jamunatv", "bdnews24", "dbcnews.tv",
+        # NE-wide (Meghalaya, Tripura, Mizoram, Manipur coverage)
+        "east.mojo", "northeast.now", "ne_media_hub", "nelivetv",
+        "northeasttoday", "indiatodayne",
+        # Meghalaya, Mizoram
+        "highlandpost", "vanglaini",
+    ],
+    2: [  # Indian Army and the Bangladesh border
+        "indianarmy.adgpi", "spearcorps.indianarmy", "bsf_india",
+    ],
+}
 INSTAGRAM_MAX_POST_AGE = "2 days"  # never pay for, or ingest, old posts
-SEARCH_QUERIES = pack.SEARCH_QUERIES  # region data: region_packs/
+SEARCH_QUERIES = [f"{state} India" for state in NER_STATES] + ["Northeast India security"]
 
 # ── Volume modes ─────────────────────────────────────────────────────────────
 FETCH_CONFIG = {

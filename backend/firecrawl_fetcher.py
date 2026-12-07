@@ -16,18 +16,83 @@ from datetime import datetime, timezone, timedelta
 from typing import Optional
 
 from source_health import record_error, record_success
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
 # ── Northeast India news sites to seed (no RSS, JS-heavy, or paywalled) ──────
-DEFAULT_WEB_SOURCES = pack.DEFAULT_WEB_SOURCES  # region data: region_packs/
+DEFAULT_WEB_SOURCES = [
+    {"name": "Morung Express",          "url": "https://morungexpress.com",        "region": "Nagaland",          "category": "established"},
+    {"name": "Nagaland Post",           "url": "https://nagalandpost.com",          "region": "Nagaland",          "category": "established"},
+    {"name": "East Mojo",               "url": "https://eastmojo.com",              "region": "Northeast",         "category": "established"},
+    {"name": "NE Now News",             "url": "https://nenow.in",                  "region": "Northeast",         "category": "established"},
+    {"name": "Imphal Free Press",       "url": "https://ifp.co.in",                 "region": "Manipur",           "category": "established"},
+    {"name": "Sangai Express",          "url": "https://sangaiexpress.com",          "region": "Manipur",           "category": "established"},
+    {"name": "The Shillong Times",      "url": "https://theshillongtimes.com",       "region": "Meghalaya",         "category": "established"},
+    {"name": "Arunachal Times",         "url": "https://arunachaltimes.in",          "region": "Arunachal Pradesh", "category": "established"},
+    {"name": "Pratidin Time",           "url": "https://pratidintime.com",           "region": "Assam",             "category": "established"},
+    {"name": "The Sentinel Assam",      "url": "https://sentinelassam.com",          "region": "Assam",             "category": "established"},
+    {"name": "Mizoram Post",            "url": "https://mizorampost.in",             "region": "Mizoram",           "category": "established"},
+    {"name": "Tripura Tribune",         "url": "https://tripuratribune.in",          "region": "Tripura",           "category": "established"},
+    {"name": "The Meghalayan",          "url": "https://themeghalayan.com",          "region": "Meghalaya",         "category": "grassroots"},
+    {"name": "Nagaland Tribune",        "url": "https://nagalandtribune.in",         "region": "Nagaland",          "category": "grassroots"},
+    {"name": "Northeast Live",          "url": "https://northeastlive.in",           "region": "Northeast",         "category": "grassroots"},
+
+    # ── Bangladesh outlets — secondary priority. Captured for events with NER impact:
+    # Indo-BD relations, China-BD nexus, BD armed forces, border insurgency / smuggling,
+    # refugee movement, minority attacks, political/economic instability with cross-border
+    # spillover. Pure-domestic BD politics filtered downstream by AI relevance scoring.
+    {"name": "The Daily Star (BD)",       "url": "https://www.thedailystar.net/news/bangladesh", "region": "Bangladesh", "category": "established"},
+    {"name": "bdnews24",                  "url": "https://bdnews24.com/bangladesh",              "region": "Bangladesh", "category": "established"},
+    {"name": "Prothom Alo English",       "url": "https://en.prothomalo.com/bangladesh",         "region": "Bangladesh", "category": "established"},
+    {"name": "TBS News (Business Std)",   "url": "https://www.tbsnews.net/bangladesh",           "region": "Bangladesh", "category": "established"},
+    {"name": "Dhaka Tribune",             "url": "https://www.dhakatribune.com/bangladesh",      "region": "Bangladesh", "category": "established"},
+    {"name": "New Age (BD)",              "url": "https://www.newagebd.net/section/bangladesh",  "region": "Bangladesh", "category": "established"},
+    {"name": "United News Bangladesh",    "url": "https://www.unb.com.bd/category/Bangladesh",   "region": "Bangladesh", "category": "established"},
+    {"name": "BSS News (BD official)",    "url": "https://www.bssnews.net/news",                 "region": "Bangladesh", "category": "established"},
+]
 
 # ── OSINT keyword searches seeded by default ──────────────────────────────────
 # Runs every 6 hours. Each query fetches num_results pages via Firecrawl search,
 # then each new (non-duplicate) result goes through the AI classification pipeline.
 # Keep num_results at 3-5 for broad queries; up to 8 for highly specific ones.
-DEFAULT_KEYWORD_SEARCHES = pack.DEFAULT_KEYWORD_SEARCHES  # region data: region_packs/
+DEFAULT_KEYWORD_SEARCHES = [
+    # ── NER insurgency & militancy ────────────────────────────────────────────
+    {"query": "northeast india insurgency militant 2025",           "num_results": 5},
+    {"query": "NSCN ULFA ceasefire negotiation Naga peace",        "num_results": 5},
+    {"query": "Manipur ethnic violence Meitei Kuki displaced",      "num_results": 5},
+    {"query": "Assam Meghalaya Tripura insurgency arrest",          "num_results": 5},
+    {"query": "Nagaland armed group ceasefire 2025",                "num_results": 3},
+
+    # ── Bangladesh security & cross-border ────────────────────────────────────
+    {"query": "Bangladesh border infiltration Assam BSF",           "num_results": 5},
+    {"query": "BGB BSF border shooting Bangladesh India",           "num_results": 5},
+    {"query": "Bangladesh China military cooperation 2025",         "num_results": 5},
+    {"query": "Bangladesh minority Hindu attack violence",          "num_results": 5},
+    {"query": "Bangladesh political instability military Dhaka",    "num_results": 5},
+    {"query": "Bangladesh Rohingya border Myanmar Cox Bazar",       "num_results": 3},
+    {"query": "illegal immigration Bangladesh Assam arrest",        "num_results": 5},
+
+    # ── Myanmar & Chin State ──────────────────────────────────────────────────
+    {"query": "Myanmar civil war Chin State India border Mizoram",  "num_results": 5},
+    {"query": "Myanmar military junta northeast india border",      "num_results": 5},
+    {"query": "Tatmadaw Arakan Army offensive Rakhine",             "num_results": 5},
+    {"query": "Myanmar refugees Mizoram India 2025",                "num_results": 5},
+    {"query": "Myanmar drug trafficking methamphetamine India",     "num_results": 3},
+
+    # ── China & PLA ───────────────────────────────────────────────────────────
+    {"query": "China PLA Arunachal Pradesh border incursion",       "num_results": 5},
+    {"query": "China Bangladesh infrastructure Belt Road",          "num_results": 5},
+    {"query": "PLA exercise India border Himalaya 2025",            "num_results": 3},
+
+    # ── Smuggling, trafficking, drones ───────────────────────────────────────
+    {"query": "drug trafficking northeast india Myanmar heroin",    "num_results": 5},
+    {"query": "arms smuggling BSF Assam Tripura arrested",          "num_results": 5},
+    {"query": "drone incursion northeast india border UAV",         "num_results": 3},
+
+    # ── Infrastructure & early warning ────────────────────────────────────────
+    {"query": "Brahmaputra floods infrastructure disruption 2025",  "num_results": 3},
+    {"query": "northeast india highway blockade shutdown protest",  "num_results": 3},
+]
 
 
 def _get_app() -> Optional[object]:

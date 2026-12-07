@@ -14,7 +14,6 @@ from typing import Optional
 import httpx
 
 from source_health import record_error, record_success
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +21,27 @@ YOUTUBE_SEARCH_URL = "https://www.googleapis.com/youtube/v3/search"
 YOUTUBE_VIDEO_URL  = "https://www.googleapis.com/youtube/v3/videos"
 
 # ── Default seeds ─────────────────────────────────────────────────────────────
-DEFAULT_CHANNELS = pack.YOUTUBE_CHANNELS  # region data: region_packs/
+DEFAULT_CHANNELS = [
+    {"name": "DD News",              "channel_id": "UCF57zOiPKmFdIbJRiHyKGog", "category": "government"},
+    {"name": "Doordarshan Northeast","channel_id": "UCmphdqZNmqL72bJ7oqZGFvA", "category": "government"},
+    {"name": "Indian Army",          "channel_id": "UCXHlgFNJpPDJv3_6xJPUiIw", "category": "defense"},
+    {"name": "Ministry of Defence",  "channel_id": "UC7kNS4blU2nk3OKC9U2CJHA", "category": "government"},
+    {"name": "NDTV",                 "channel_id": "UCZFMm1mMw0F81Z37aaEzTUA", "category": "media"},
+    {"name": "The Wire",             "channel_id": "UCVdmxHNNaFnAVrOXnUVR89Q", "category": "media"},
+    {"name": "Republic World",       "channel_id": "UCKBbMhRRcqI3K3VdCRs16uw", "category": "media"},
+    {"name": "EastMojo",             "channel_id": "UCTi6i8vfnCH3LZFB0L2d_JA", "category": "northeast"},
+    {"name": "Northeast Live",       "channel_id": "UCl3FZF3qFqSCPPFeBcm7O4A", "category": "northeast"},
+]
 
-DEFAULT_SEARCHES = pack.YOUTUBE_SEARCHES  # region data: region_packs/
+DEFAULT_SEARCHES = [
+    {"query": "northeast india security insurgency",   "max_results": 5},
+    {"query": "Manipur conflict ethnic violence",      "max_results": 5},
+    {"query": "India Bangladesh border Assam",         "max_results": 5},
+    {"query": "India Myanmar border security",         "max_results": 5},
+    {"query": "China Arunachal Pradesh border",        "max_results": 5},
+    {"query": "NSCN ULFA militant northeast",          "max_results": 3},
+    {"query": "Brahmaputra floods infrastructure",     "max_results": 3},
+]
 
 
 def _api_key() -> str:
@@ -176,7 +193,8 @@ async def fetch_youtube_channels(db) -> int:
     return saved
 
 
-_GEO_WORDS = pack.YOUTUBE_GEO_WORDS  # region data: region_packs/
+_GEO_WORDS = ("india", "assam", "manipur", "meghalaya", "mizoram", "tripura", "nagaland",
+              "arunachal", "sikkim", "bangladesh", "myanmar", "northeast", "north east")
 
 
 def add_region_context(kw: str) -> str:

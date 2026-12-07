@@ -13,7 +13,6 @@ import re
 import uuid
 from datetime import datetime, timezone
 from collections import defaultdict
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +20,114 @@ logger = logging.getLogger(__name__)
 
 # ── Canonical militant group names ───────────────────────────────────────────
 # All variants → one canonical name. Lowercase keys for case-insensitive lookup.
-MILITANT_ALIASES = pack.MILITANT_ALIASES  # region data: region_packs/
+MILITANT_ALIASES: dict[str, str] = {
+    # ── ULFA (Assam) ──
+    "ulfa":                                     "ULFA-I",
+    "ulfa-i":                                   "ULFA-I",
+    "ulfa(i)":                                  "ULFA-I",
+    "ulfa (i)":                                 "ULFA-I",
+    "ulfa independent":                         "ULFA-I",
+    "united liberation front of asom":          "ULFA-I",
+    "united liberation front of assam":         "ULFA-I",
+    "ulfa pro-talk":                            "ULFA (Pro-Talk)",
+    "ulfa (pro-talk)":                          "ULFA (Pro-Talk)",
+    # ── NSCN (Nagaland) ──
+    "nscn":                                     "NSCN-IM",   # default to IM (dominant faction)
+    "nscn-im":                                  "NSCN-IM",
+    "nscn(im)":                                 "NSCN-IM",
+    "nscn (im)":                                "NSCN-IM",
+    "nscn isak muivah":                         "NSCN-IM",
+    "nscn isak-muivah":                         "NSCN-IM",
+    "national socialist council of nagaland im":"NSCN-IM",
+    "nscn-k":                                   "NSCN-K",
+    "nscn(k)":                                  "NSCN-K",
+    "nscn (k)":                                 "NSCN-K",
+    "nscn khaplang":                            "NSCN-K",
+    "national socialist council of nagaland k": "NSCN-K",
+    "nscn-kk":                                  "NSCN-KK",
+    "nscn-r":                                   "NSCN-R",
+    # ── PLA / Manipur groups ──
+    # Bare "pla" / "people's liberation army" are resolved by context in
+    # normalize_actor (China's PLA is not PLA Manipur).
+    "pla manipur":                              "PLA Manipur",
+    "pla (manipur)":                            "PLA Manipur",
+    "people's liberation army manipur":         "PLA Manipur",
+    "pla (china)":                              "PLA (China)",
+    "chinese pla":                              "PLA (China)",
+    "pla (unspecified)":                        "PLA (unspecified)",
+    "arambai tenggol":                          "Arambai Tenggol",
+    "arambai":                                  "Arambai Tenggol",
+    "meitei leepun":                            "Meitei Leepun",
+    "prepak":                                   "PREPAK",
+    "people's revolutionary party of kangleipak":"PREPAK",
+    "unlf":                                     "UNLF",
+    "united national liberation front":         "UNLF",
+    "kcp":                                      "KCP",
+    "kangleipak communist party":               "KCP",
+    "pulf":                                     "PULF",
+    "people's united liberation front":         "PULF",
+    "mnpf":                                     "MNPF",
+    "meitei national people's front":           "MNPF",
+    "kuki militants":                           "Kuki militants",
+    "kuki-zo militants":                        "Kuki militants",
+    "kuki armed groups":                        "Kuki militants",
+    "kuki":                                     "Kuki militants",
+    # ── NDFB (Bodoland / Assam) ──
+    "ndfb":                                     "NDFB",
+    "ndfb-s":                                   "NDFB-S",
+    "ndfb songbijit":                           "NDFB-S",
+    "ndfb-rd":                                  "NDFB-RD",
+    "ndfb ranjan daimary":                      "NDFB-RD",
+    "ndfb-p":                                   "NDFB-P",
+    "national democratic front of bodoland":    "NDFB",
+    # ── Assam others ──
+    "kplt":                                     "KPLT",
+    "karbi people's liberation tigers":         "KPLT",
+    "klo":                                      "KLO",
+    "kamatapur liberation organisation":        "KLO",
+    "upds":                                     "UPDS",
+    "united people's democratic solidarity":    "UPDS",
+    # ── Meghalaya ──
+    "hnlc":                                     "HNLC",
+    "hynniewtrep national liberation council":  "HNLC",
+    "gnla":                                     "GNLA",
+    "garo national liberation army":            "GNLA",
+    # ── Tripura ──
+    "nlft":                                     "NLFT",
+    "national liberation front of tripura":     "NLFT",
+    "attf":                                     "ATTF",
+    "all tripura tiger force":                  "ATTF",
+    # ── Mizoram ──
+    "zrf":                                      "ZRF",
+    "zoram reunification front":                "ZRF",
+    # ── Myanmar armed groups ──
+    "arakan army":                              "Arakan Army",
+    "tatmadaw":                                 "Myanmar Military",
+    "myanmar military":                         "Myanmar Military",
+    "myanmar army":                             "Myanmar Military",
+    "tnla":                                     "TNLA",
+    "ta'ang national liberation army":          "TNLA",
+    "kia":                                      "KIA",
+    "kachin independence army":                 "KIA",
+    "pdf myanmar":                              "PDF Myanmar",
+    "people's defence force":                   "PDF Myanmar",
+    "chin national army":                       "Chin National Army",
+    "cna":                                      "Chin National Army",
+    "mndaa":                                    "MNDAA",
+    "myanmar national democratic alliance army":"MNDAA",
+    # ── Bangladesh armed groups ──
+    "arsa":                                     "ARSA",
+    "arakan rohingya salvation army":           "ARSA",
+    "jmb":                                      "JMB",
+    "jamaat-ul-mujahideen bangladesh":          "JMB",
+    "ansar al-islam":                           "Ansar al-Islam",
+    # ── Indian security forces (canonical display names) ──
+    "border security force":                    "BSF",
+    "central reserve police force":             "CRPF",
+    "assam rifles":                             "Assam Rifles",
+    "indian army":                              "Indian Army",
+    "national investigation agency":            "NIA",
+}
 
 
 _PLA_BARE = {"pla", "people's liberation army", "peoples liberation army"}

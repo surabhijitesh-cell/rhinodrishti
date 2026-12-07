@@ -8,14 +8,37 @@ import logging
 from datetime import datetime, timezone
 from typing import List, Dict
 import uuid
-from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
 # Defense accounts to monitor
-DEFENSE_ACCOUNTS = pack.DEFENSE_ACCOUNTS  # region data: region_packs/
+DEFENSE_ACCOUNTS = [
+    "adgpi",           # ADG PI - Indian Army
+    "IAF_MCC",         # Indian Air Force
+    "indiannavy",      # Indian Navy
+    "easterncomd",     # Eastern Command
+    "DefenceMinIndia", # Ministry of Defence
+    "MEAIndia",        # Ministry of External Affairs
+    "HMOIndia",        # Home Ministry
+    "BSF_India",       # Border Security Force
+    "official_dgar",   # Assam Rifles
+    "ABORAITBP",       # ITBP
+]
 
-ACCOUNT_NAMES = pack.ACCOUNT_NAMES  # region data: region_packs/
+ACCOUNT_NAMES = {
+    "adgpi": "ADG PI - Indian Army",
+    "IAF_MCC": "Indian Air Force",
+    "indiannavy": "Indian Navy",
+    "easterncomd": "Eastern Command - Indian Army",
+    "DefenceMinIndia": "Ministry of Defence",
+    "MEAIndia": "Ministry of External Affairs",
+    "HMOIndia": "Home Ministry",
+    "PMOIndia": "Prime Minister's Office",
+    "BSF_India": "Border Security Force",
+    "crpf_india": "CRPF",
+    "official_dgar": "Assam Rifles",
+    "ITBP_official": "ITBP",
+}
 
 
 def scrape_tweets_sync(username: str, max_tweets: int = 5) -> List[Dict]:
