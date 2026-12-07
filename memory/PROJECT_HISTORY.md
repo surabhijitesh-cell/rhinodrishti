@@ -189,3 +189,6 @@ To do after deploy and top-up: check the first 30 stories it grades; a Lite mode
 
 ## 2026-12-05 — fix/reports-bangladesh-myanmar-filter (cheaper AI model checked)
 Credits arrived; grading resumed on 5 Dec about 04:45 IST on Gemini 3.5 Flash-Lite with no failures. It keeps 22% of stories it grades (3.6 Flash 26%, old 2.5 Flash 49%). Kept stories look right (KNF/Bandarban, Arakan, Hasina, Manipur sessions); rejects are mostly jobs, festivals, lottery, vlogs. A few borderline rejects ("threat to occupy Bangladesh", Tripura lawyers' protest, GHADC polls). Cost $0.0021 per story (3.6: $0.0035, old: $0.0014), about $2.45/day. Decision: keep Lite and watch; backlog 1,615 at 15:09 UTC.
+
+## 2026-12-07 — fix/reports-bangladesh-myanmar-filter (Sarva Drishti moved out of Rhino)
+Rohit decided Sarva Drishti must never touch Rhino's live code. Today's four region-file updates (2c86d51, 9088e44, e21af9f, 86a9a4b) were undone in one commit; Rhino's code is identical to cd6a11f again. All Sarva work now lives in the separate private repo `sarvadrishti` (own Render, Vercel, database); Rhino updates reach it only by a one-way copy, clashes merged by hand on the Sarva side.
