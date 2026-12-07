@@ -15,12 +15,13 @@ from llm_client import (
     is_openrouter_exhausted,
 )
 
-CLASSIFICATION_PROMPT = """You are a SENIOR MILITARY INTELLIGENCE ANALYST specializing in:
+from region_packs import pack, fill_slots
 
-- India's North Eastern Region (Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Nagaland, Sikkim)
-- West Bengal — especially the Siliguri Corridor (Chicken's Neck) connecting NER to mainland India
-- Bangladesh and Myanmar security dynamics
-- China (PLA) and Pakistan influence in South Asia
+# Shared instructions; <<NAME>> parts are region-specific and come from the
+# region pack (region_packs/<region>.py, CLASSIFICATION_SLOTS).
+CLASSIFICATION_PROMPT_TEMPLATE = """You are a SENIOR MILITARY INTELLIGENCE ANALYST specializing in:
+
+<<FOCUS_AREAS>>
 - Hybrid warfare, information warfare, and cross-border threats
 
 Your PRIMARY OBJECTIVE is NOT to summarize news, but to IDENTIFY, PRIORITIZE, and EXTRACT actionable intelligence.
@@ -41,48 +42,28 @@ IMMEDIATELY REJECT (relevant = false) if the article is about:
 Classify as RELEVANT = TRUE ONLY if it satisfies ANY of these:
 
 A. DIRECT SECURITY SIGNALS:
-- Military activity (India, Bangladesh, Myanmar, China, Pakistan)
+- Military activity (<<MILITARY_COUNTRIES>>
 - Border activity (movement, fencing, patrols, firing, infiltration)
 - Insurgency, militancy, ethnic conflict
-- Illegal migration (especially Bangladesh → India)
+<<MIGRATION_LINE>>
 - Arms/drug trafficking
 - Radicalization or extremist narratives
 
 B. STRATEGIC & INFRASTRUCTURE SIGNALS:
-- Roads, bridges, airfields, river transport (especially Brahmaputra)
+- Roads, bridges, airfields, river transport<<RIVER_NOTE>>
 - Border infrastructure or dual-use projects
 - Floods, rains affecting mobility/logistics
 - Traffic disruptions with operational impact
 
 C. CROSS-BORDER & FOREIGN INFLUENCE:
-- Bangladesh Army / Air Force / Navy activities
-- Border Guard Bangladesh (BGB) actions
-- PLA or Pakistan links with Bangladesh/Myanmar
+<<CROSS_BORDER_SIGNALS>>
 - Diplomatic or military engagements impacting India
 
-H. ARMY IMAGE & CIVIL-MILITARY RELATIONS (RELEVANT EVEN WITH NO SECURITY ANGLE):
-- Any incident involving Army / Assam Rifles personnel, vehicles or units and
-  civilians, police or civil administration in the NE region or North Bengal:
-  traffic or challan rows, road accidents, misconduct allegations, scuffles,
-  protests or complaints against the Army, viral videos, court cases, land or
-  cantonment disputes, statements criticising the Army
-- Positive coverage too: rescues, disaster relief, civic action, sports or
-  community events, recruitment rallies, awards
-- Set "army_image" to "negative" (could harm the Army's image) or "positive";
-  otherwise null. Such items are RELEVANT = TRUE.
-
-G. SILIGURI CORRIDOR / WEST BENGAL (HIGH PRIORITY):
-- Any activity in or affecting the Siliguri Corridor (Chicken's Neck), Jalpaiguri, Alipurduar, Cooch Behar, Darjeeling, Siliguri
-- Threats to the narrow land corridor connecting NE India to mainland India
-- Infrastructure (highways, railways, bridges) in the Terai / Dooars belt
-- Cross-border activity with Nepal, Bhutan, or Bangladesh near West Bengal
-- Chinese activities near Bhutan or Nepal that could affect corridor security
-
-D. SOCIETAL INSTABILITY / EARLY WARNING:
+<<ARMY_IMAGE_SECTION>><<SPECIAL_SECTION>>D. SOCIETAL INSTABILITY / EARLY WARNING:
 - Tribal unrest or mobilization; tribal vs non-tribal or indigenous vs migrant clashes
 - Communal or religious tension and clashes inside India, including Hindu-Muslim incidents
 - Civil unrest in or near the region: bandhs, blockades, strikes, protests and agitations (including ones announced or threatened)
-- Anti-minority incidents (especially anti-Hindu in Bangladesh)
+- Anti-minority incidents<<ANTI_MINORITY_NOTE>>
 - Ex-servicemen protests or mobilization
 - Information campaigns, propaganda, narratives
 
@@ -114,10 +95,7 @@ Boost score if:
 + China / Pakistan presence (+15)
 + Military movement (+10)
 + Pattern or trend (not isolated event) (+5)
-+ Siliguri Corridor / Chicken's Neck directly involved (+15)
-+ Bangladesh AND Meghalaya BOTH mentioned in same article (+20) — HIGHEST PRIORITY CO-MENTION
-+ Bangladesh border + any of [North Bengal, Assam, Tripura, Mizoram] (+15)
-
+<<REGION_BOOSTS>>
 Cap (applies AFTER boosts): development and good-news items — completed or
 inaugurated projects, electrification, new trains/roads/flights opened,
 investment, freight or revenue figures, policy announcements with no incident —
@@ -125,11 +103,7 @@ score at most 55 (MEDIUM), unless the article itself reports a disruption,
 attack, threat, or an explicit military/security use. Disruptions (blocked or
 washed-out roads, bridge collapse, derailment, blockade, shutdown) are NOT capped.
 
-Army image (section H): a NEGATIVE story in Jorhat, Narangi/Narengi (Guwahati)
-or Shillong scores at least 60 (HIGH); a negative story elsewhere in the region
-at least 40. A POSITIVE story scores 30-55 (never above MEDIUM).
-
---------------------------------------------------
+<<ARMY_IMAGE_SCORING>>--------------------------------------------------
 STEP 3: CLASSIFICATION (MULTI-LABEL)
 --------------------------------------------------
 
@@ -146,9 +120,7 @@ Assign ALL applicable tags:
 - Radicalization Indicator
 - Drone / UAV Activity
 - Foreign Influence (China/Pakistan/USA)
-- Bangladesh Internal Dynamics
-- Myanmar Instability
-- Civil Unrest
+<<REGION_TAGS>>- Civil Unrest
 - Ex-Servicemen Activity
 - Arms Smuggling
 - Drug Trafficking
@@ -162,14 +134,11 @@ STEP 4: CONTEXTUAL INTELLIGENCE EXTRACTION
 
 Extract:
 
-1. REGION(S) affected (multi-select from: Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Nagaland, Sikkim, West Bengal / Siliguri Corridor, Bangladesh, Myanmar, Multiple)
+1. REGION(S) affected (multi-select from: <<REGIONS_LIST>>)
 2. CROSS-BORDER: Yes/No
-3. COUNTRIES involved (India, Bangladesh, Myanmar, China, Pakistan, USA, etc.)
+3. COUNTRIES involved (<<COUNTRIES_EXAMPLE>>)
 4. ACTORS involved — list ALL parties. For non-state armed groups use EXACT organisation name:
-   VALID: "ULFA-I", "NSCN-IM", "NSCN-K", "PLA Manipur", "Arambai Tenggol", "Kuki militants",
-          "ZRF", "HNLC", "GNLA", "NLFT", "ATTF", "KPLT", "KLO", "NDFB-S", "NDFB-RD",
-          "Arakan Army", "TNLA", "KIA", "PDF Myanmar", "Chin National Army", "Myanmar Military",
-          "Meitei Leepun", "PREPAK", "UNLF", "KCP", "PULF", "MNPF", "ARSA", "JMB"
+<<VALID_ACTORS>>
    INVALID: "militants", "insurgents", "armed group", "extremists" alone — generic = useless for pattern tracking
    If group clearly present but name not stated in article: "Unknown armed group [State]"
 
@@ -179,7 +148,7 @@ STEP 5: NAMED ENTITY EXTRACTION
 
 Extract structured entities:
 - persons: Named individuals mentioned (officials, commanders, leaders)
-- organizations: Groups, agencies, parties (ULFA-I, BSF, BJP, BGB, etc.)
+- organizations: Groups, agencies, parties (<<ORG_EXAMPLES>>)
 - locations: Specific places, districts, towns, border posts mentioned
 - militant_groups: ONLY named non-state armed groups from the actors in this article.
   Copy exact names from ACTORS list above. Use same naming rules — no generic labels.
@@ -217,7 +186,7 @@ STEP 7: SPECIAL DETECTION (MANDATORY)
 
 Explicitly check and flag in special_flags array:
 
-- PLA_PAKISTAN_PRESENCE: Any PLA or Pakistan indirect presence in Bangladesh/Myanmar
+- PLA_PAKISTAN_PRESENCE: <<PLA_PAKISTAN_FLAG>>
 - COORDINATED_NARRATIVE: Any coordinated narrative or propaganda pattern
 - DEMOGRAPHIC_TREND: Any gradual demographic or migration trend
 - DUAL_USE_INFRA: Any infrastructure that can be militarized
@@ -230,19 +199,19 @@ STEP 8: INDIA-RELEVANCE SCORING (CROSS-BORDER)
 Compute india_relevance_score (0-20) for CROSS-BORDER items:
 
 +4 → India explicitly mentioned
-+3 → NER states mentioned (Assam, Manipur, Mizoram, Tripura, Meghalaya, Nagaland, Arunachal)
+<<RELEVANCE_HOME>>
 +3 → Border keywords present (infiltration, smuggling, refugee, border crossing, illegal migration)
-+2 → Armed actors mentioned (Tatmadaw, BGB, BSF, Assam Rifles, insurgent groups)
++2 → Armed actors mentioned (<<RELEVANCE_ACTORS>>)
 +2 → Economic spillover signals (trade disruption, fuel dependency, supply chain)
 +1 → Diplomatic/security cooperation mentions
-+3 → Key border locations mentioned (Moreh, Champhai, Cox's Bazar, Bandarban, Chin State, Sagaing, Tamu, Teknaf, Chittagong, Sylhet)
++3 → Key border locations mentioned (<<RELEVANCE_PLACES>>)
 +2 → Conflict near India-facing sectors
 
 --------------------------------------------------
 STEP 9: SIGNAL CLASSIFICATION (CROSS-BORDER)
 --------------------------------------------------
 
-For articles involving Bangladesh or Myanmar, assign signal_bucket (one primary):
+For articles involving <<NEIGHBOURS_OR>>, assign signal_bucket (one primary):
 
 - border_security
 - infiltration
@@ -264,7 +233,7 @@ Assign signal_strength:
 
 Also assign cross_border_category (one of):
 - diplomatic → foreign affairs, bilateral relations, delegations, treaties, international cooperation
-- defence → military operations, border forces (BGB/BSF/Coast Guard), seizures, deployments, airstrikes, arms
+- defence → military operations, border forces (<<BORDER_FORCES>>), seizures, deployments, airstrikes, arms
 - internal_politics → government, parliament, elections, reforms, political arrests, institutional changes
 - economics → trade, exports, banking, infrastructure, PMI, investment, logistics, economic policy
 
@@ -272,7 +241,7 @@ Also assign cross_border_category (one of):
 STEP 10: LANGUAGE RULE
 --------------------------------------------------
 
-If input is non-English (Bengali, Hindi, Assamese, Burmese, etc.) → ALL OUTPUT MUST BE IN ENGLISH
+If input is non-English (<<LANGUAGES>>) → ALL OUTPUT MUST BE IN ENGLISH
 
 --------------------------------------------------
 FINAL OUTPUT FORMAT (JSON ONLY)
@@ -294,7 +263,7 @@ FINAL OUTPUT FORMAT (JSON ONLY)
     "persons": ["name1", "name2"],
     "organizations": ["org1", "org2"],
     "locations": ["loc1", "loc2"],
-    "militant_groups": ["ULFA-I", "NSCN-IM"]
+    "militant_groups": <<MILITANT_EXAMPLE>>
   },
   "intelligence_summary": "3 lines max",
   "why_it_matters": "2 lines max",
@@ -307,22 +276,9 @@ FINAL OUTPUT FORMAT (JSON ONLY)
   "signal_strength": "HIGH/MEDIUM/LOW",
   "cross_border_category": "diplomatic/defence/internal_politics/economics"
 }"""
+CLASSIFICATION_PROMPT = fill_slots(CLASSIFICATION_PROMPT_TEMPLATE, pack.CLASSIFICATION_SLOTS)
 
-BRIEF_PROMPT = """You are a senior military intelligence analyst. Generate a structured Daily Intelligence Brief for India's North Eastern Region (NER) AND bordering countries (Bangladesh, Myanmar) based on the following intelligence items.
-
-The brief must include:
-1. key_developments: List of 6-10 bullet points of the most important developments across NER, Bangladesh, and Myanmar
-2. state_highlights: Object with region names as keys (Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Bangladesh, Myanmar) and 1-2 line highlights for each affected region
-3. cross_border_insights: Summary of cross-border activities and foreign power involvement (China/Pakistan/USA) in the region (3-4 lines)
-4. analyst_summary: Professional analyst-style summary paragraph (5-6 lines) covering overall security posture of NER AND strategic developments in Bangladesh/Myanmar
-
-Respond ONLY in valid JSON:
-{
-  "key_developments": ["...", "..."],
-  "state_highlights": {"Assam": "...", "Bangladesh": "...", "Myanmar": "..."},
-  "cross_border_insights": "...",
-  "analyst_summary": "..."
-}"""
+BRIEF_PROMPT = pack.BRIEF_PROMPT  # region data: region_packs/
 
 
 async def _two_step_on() -> bool:

@@ -468,3 +468,101 @@ SCRAPE_TARGETS = [
         "priority": "high",
     },
 ]
+
+
+# from ai_pipeline.py: region parts of the classification instructions
+CLASSIFICATION_SLOTS = {
+    'FOCUS_AREAS': "- India's North Eastern Region (Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Nagaland, Sikkim)\n- West Bengal — especially the Siliguri Corridor (Chicken's Neck) connecting NER to mainland India\n- Bangladesh and Myanmar security dynamics\n- China (PLA) and Pakistan influence in South Asia",
+    'MILITARY_COUNTRIES': 'India, Bangladesh, Myanmar, China, Pakistan)',
+    'MIGRATION_LINE': '- Illegal migration (especially Bangladesh → India)',
+    'RIVER_NOTE': ' (especially Brahmaputra)',
+    'CROSS_BORDER_SIGNALS': '- Bangladesh Army / Air Force / Navy activities\n- Border Guard Bangladesh (BGB) actions\n- PLA or Pakistan links with Bangladesh/Myanmar',
+    'ARMY_IMAGE_SECTION': 'H. ARMY IMAGE & CIVIL-MILITARY RELATIONS (RELEVANT EVEN WITH NO SECURITY ANGLE):\n- Any incident involving Army / Assam Rifles personnel, vehicles or units and\n  civilians, police or civil administration in the NE region or North Bengal:\n  traffic or challan rows, road accidents, misconduct allegations, scuffles,\n  protests or complaints against the Army, viral videos, court cases, land or\n  cantonment disputes, statements criticising the Army\n- Positive coverage too: rescues, disaster relief, civic action, sports or\n  community events, recruitment rallies, awards\n- Set "army_image" to "negative" (could harm the Army\'s image) or "positive";\n  otherwise null. Such items are RELEVANT = TRUE.\n\n',
+    'SPECIAL_SECTION': "G. SILIGURI CORRIDOR / WEST BENGAL (HIGH PRIORITY):\n- Any activity in or affecting the Siliguri Corridor (Chicken's Neck), Jalpaiguri, Alipurduar, Cooch Behar, Darjeeling, Siliguri\n- Threats to the narrow land corridor connecting NE India to mainland India\n- Infrastructure (highways, railways, bridges) in the Terai / Dooars belt\n- Cross-border activity with Nepal, Bhutan, or Bangladesh near West Bengal\n- Chinese activities near Bhutan or Nepal that could affect corridor security\n\n",
+    'ANTI_MINORITY_NOTE': ' (especially anti-Hindu in Bangladesh)',
+    'REGION_BOOSTS': "+ Siliguri Corridor / Chicken's Neck directly involved (+15)\n+ Bangladesh AND Meghalaya BOTH mentioned in same article (+20) — HIGHEST PRIORITY CO-MENTION\n+ Bangladesh border + any of [North Bengal, Assam, Tripura, Mizoram] (+15)\n",
+    'ARMY_IMAGE_SCORING': 'Army image (section H): a NEGATIVE story in Jorhat, Narangi/Narengi (Guwahati)\nor Shillong scores at least 60 (HIGH); a negative story elsewhere in the region\nat least 40. A POSITIVE story scores 30-55 (never above MEDIUM).\n\n',
+    'REGION_TAGS': '- Bangladesh Internal Dynamics\n- Myanmar Instability\n',
+    'REGIONS_LIST': 'Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Nagaland, Sikkim, West Bengal / Siliguri Corridor, Bangladesh, Myanmar, Multiple',
+    'COUNTRIES_EXAMPLE': 'India, Bangladesh, Myanmar, China, Pakistan, USA, etc.',
+    'VALID_ACTORS': '   VALID: "ULFA-I", "NSCN-IM", "NSCN-K", "PLA Manipur", "Arambai Tenggol", "Kuki militants",\n          "ZRF", "HNLC", "GNLA", "NLFT", "ATTF", "KPLT", "KLO", "NDFB-S", "NDFB-RD",\n          "Arakan Army", "TNLA", "KIA", "PDF Myanmar", "Chin National Army", "Myanmar Military",\n          "Meitei Leepun", "PREPAK", "UNLF", "KCP", "PULF", "MNPF", "ARSA", "JMB"',
+    'ORG_EXAMPLES': 'ULFA-I, BSF, BJP, BGB, etc.',
+    'PLA_PAKISTAN_FLAG': 'Any PLA or Pakistan indirect presence in Bangladesh/Myanmar',
+    'RELEVANCE_HOME': '+3 → NER states mentioned (Assam, Manipur, Mizoram, Tripura, Meghalaya, Nagaland, Arunachal)',
+    'RELEVANCE_ACTORS': 'Tatmadaw, BGB, BSF, Assam Rifles, insurgent groups',
+    'RELEVANCE_PLACES': "Moreh, Champhai, Cox's Bazar, Bandarban, Chin State, Sagaing, Tamu, Teknaf, Chittagong, Sylhet",
+    'NEIGHBOURS_OR': 'Bangladesh or Myanmar',
+    'BORDER_FORCES': 'BGB/BSF/Coast Guard',
+    'LANGUAGES': 'Bengali, Hindi, Assamese, Burmese, etc.',
+    'MILITANT_EXAMPLE': '["ULFA-I", "NSCN-IM"]',
+}
+
+# from ai_pipeline.py
+BRIEF_PROMPT = """You are a senior military intelligence analyst. Generate a structured Daily Intelligence Brief for India's North Eastern Region (NER) AND bordering countries (Bangladesh, Myanmar) based on the following intelligence items.
+
+The brief must include:
+1. key_developments: List of 6-10 bullet points of the most important developments across NER, Bangladesh, and Myanmar
+2. state_highlights: Object with region names as keys (Assam, Meghalaya, Mizoram, Manipur, Arunachal Pradesh, Tripura, Bangladesh, Myanmar) and 1-2 line highlights for each affected region
+3. cross_border_insights: Summary of cross-border activities and foreign power involvement (China/Pakistan/USA) in the region (3-4 lines)
+4. analyst_summary: Professional analyst-style summary paragraph (5-6 lines) covering overall security posture of NER AND strategic developments in Bangladesh/Myanmar
+
+Respond ONLY in valid JSON:
+{
+  "key_developments": ["...", "..."],
+  "state_highlights": {"Assam": "...", "Bangladesh": "...", "Myanmar": "..."},
+  "cross_border_insights": "...",
+  "analyst_summary": "..."
+}"""
+
+
+# from intelligence_filter.py: region keywords that pass the first filter
+REGION_ACCEPT_KEYWORDS = [
+    # insurgent groups
+    'ulfa', 'nscn', 'prepak', 'unlf', 'kcp', 'hnlc', 'gnla', 'ndfb', 'klo', 'nlft', 'kuki militant', 'meitei armed',
+    # forces
+    'assam rifles', 'bgb', 'border guard bangladesh', 'tatmadaw', 'myanmar army',
+    # border
+    'yaba', 'rohingya', 'doklam', 'tawang sector', 'bum la', 'chin state', 'kachin', 'arakan', 'pdf myanmar', 'junta',
+    # communities
+    'kuki', 'meitei', 'naga', 'bodo', 'karbi', 'dimasa', 'hmar', 'zomi', 'khasi', 'garo', 'jaintia', 'hajong', 'koch', 'biate', 'pnar', 'war tribe', 'rabha', 'boro kachari', 'ilp', 'inner line permit', 'illegal settler', 'murder in meghalaya', 'killing in meghalaya', 'shillong unrest', 'meghalaya bandh', 'meghalaya protest', 'shillong violence', 'local vs non-local', 'settler issue meghalaya', 'indigenous meghalaya',
+    # infrastructure
+    'nh-37', 'nh-44', 'nh-2', 'subansiri dam', 'tipaimukh', 'siliguri corridor', "chicken's neck",
+    # economy
+    'numaligarh', 'digboi', 'tea garden', 'tea industry',
+    # wildlife
+    'rhino poach', 'kaziranga', 'manas national', 'namdapha', 'dampa sanctuary', 'baghjan', 'river dolphin',
+    # neighbours
+    'arunachal claim', 'zangnan', 'act east', 'kaladan', 'trilateral highway', 'bangladesh pm', 'hasina', 'yunus', 'myanmar coup', 'min aung hlaing',
+    # geography
+    'northeast india', 'north east india', 'north-east india', 'manipur', 'assam', 'meghalaya', 'mizoram', 'tripura', 'arunachal', 'nagaland', 'sikkim', 'west bengal',
+]
+
+# from intelligence_filter.py
+GEO_RELEVANT = [
+    # NER states
+    'assam', 'meghalaya', 'mizoram', 'manipur', 'arunachal', 'tripura',
+    'nagaland', 'sikkim', 'west bengal',
+    'northeast india', 'north east india', 'north-east india', 'ner ',
+    # NER cities
+    'guwahati', 'imphal', 'shillong', 'itanagar', 'agartala', 'aizawl', 'gangtok',
+    'dispur', 'dimapur', 'kohima', 'tinsukia', 'dibrugarh', 'silchar', 'tezpur',
+    'kokrajhar', 'jorhat', 'churachandpur', 'moreh', 'dawki', 'tawang', 'changlang',
+    'tura', 'cherrapunji', 'lunglei', 'champhai',
+    # West Bengal / Siliguri corridor
+    'siliguri', 'jalpaiguri', 'cooch behar', 'alipurduar', 'darjeeling',
+    'kalimpong', 'kurseong', "chicken's neck", 'siliguri corridor', 'terai',
+    # Bhutan
+    'bhutan', 'thimphu', 'phuentsholing',
+    # Bangladesh
+    'bangladesh', 'dhaka', 'chittagong', 'sylhet', "cox's bazar", 'rangpur',
+    # Myanmar
+    'myanmar', 'naypyidaw', 'yangon', 'mandalay', 'rakhine', 'sittwe',
+    'chin state', 'sagaing', 'kachin',
+    # Tibet/China border zones
+    'tibet', 'lhasa',
+]
+
+# Feeds whose "region" is one of these skip keyword checks (after junk rejection)
+ALWAYS_ACCEPT_SOURCE_REGIONS = ("bangladesh", "myanmar")
+# Home-region feeds: accepted by default when nothing else matched
+HOME_SOURCE_REGIONS = ("ner", "ner ")
