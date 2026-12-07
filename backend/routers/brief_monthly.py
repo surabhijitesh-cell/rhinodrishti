@@ -39,6 +39,7 @@ from fastapi.responses import StreamingResponse, PlainTextResponse
 from shared import db, intelligence_col, NER_STATES, logger
 from llm_client import get_client, MODEL
 from utils.auth import get_current_user
+from region_packs import pack
 
 
 def _require_brief_author(current_user: dict) -> None:
@@ -193,8 +194,8 @@ router = APIRouter()
 
 monthly_briefs_col = db.monthly_briefs
 
-NER_STATES_FULL = list(dict.fromkeys(NER_STATES + ["Nagaland", "Sikkim"]))
-BORDER_COUNTRIES = {"Bangladesh", "Myanmar", "Bhutan", "China", "Nepal"}
+NER_STATES_FULL = pack.BRIEF_STATES_FULL  # region data: region_packs/
+BORDER_COUNTRIES = pack.BRIEF_BORDER_COUNTRIES  # region data: region_packs/
 _SEV_WEIGHT = {"critical": 4, "high": 3, "medium": 2, "low": 1}
 
 

@@ -566,3 +566,413 @@ GEO_RELEVANT = [
 ALWAYS_ACCEPT_SOURCE_REGIONS = ("bangladesh", "myanmar")
 # Home-region feeds: accepted by default when nothing else matched
 HOME_SOURCE_REGIONS = ("ner", "ner ")
+
+
+# from sifter.py
+BORDER_INSTABILITY_TRIGGERS = [
+    'drone', 'uav', 'unmanned aerial', 'quadcopter',
+    'border firing', 'border breach', 'border violation', 'infiltration',
+    'bsf firing', 'bgb firing', 'border skirmish',
+    'mizoram border', 'myanmar border', 'manipur border', 'arunachal border',
+    'moreh', 'champhai', 'zokhawthar', 'dawki', 'sutarkandi',
+    'border fence', 'fence cutting', 'border patrol', 'border alert',
+    'fencing breach', 'cross-border firing', 'unprovoked firing',
+    'loc violation', 'ceasefire violation',
+]
+
+
+# from sifter.py
+INFRASTRUCTURE_TRIGGERS = [
+    'radar installation', 'radar station', 'surveillance radar',
+    'rail line', 'railway', 'rail project', 'railway bridge',
+    'airstrip', 'airfield', 'air base', 'helipad',
+    'road construction', 'highway', 'border road', 'bro ',
+    'bridge construction', 'river bridge', 'brahmaputra bridge',
+    'strategic tunnel', 'tunnel project',
+    'telecom tower', 'signal station', 'communication relay',
+]
+
+
+# from sifter.py
+REFUGEE_MOVEMENT_TRIGGERS = [
+    'refugee', 'displaced', 'exodus', 'mass migration',
+    'rohingya', 'rohingya influx', 'refugee camp',
+    'illegal crossing', 'illegal immigrant', 'push back',
+    'deportation', 'detention camp', 'foreigner tribunal',
+    'border crossing', 'influx', 'undocumented migrant',
+    'nrc ', 'national register', 'citizenship',
+]
+
+
+# from sifter.py
+MILITARY_TRIGGERS = [
+    'military deployment', 'troop movement', 'army movement',
+    'assam rifles', 'crpf deployment', 'bsf alert',
+    'afspa', 'operation launch', 'combing operation',
+    'encounter', 'gunfight', 'ambush', 'exchange of fire',
+    'ied ', 'improvised explosive', 'bomb blast', 'grenade attack',
+    'arms recovery', 'arms cache', 'weapons seizure',
+    'ceasefire', 'surrender', 'militant arrest',
+    'pla ', 'tatmadaw', 'chinese military', 'pakistan isi',
+]
+
+
+# from sifter.py
+INSURGENCY_TRIGGERS = [
+    'ulfa', 'nscn', 'hnlc', 'nlft', 'pla ', 'knf',
+    'corcom', 'meitei', 'kuki', 'naga', 'bodo',
+    'insurgent', 'militant', 'separatist', 'extremist',
+    'underground group', 'banned outfit', 'proscribed',
+    'ethnic clash', 'tribal conflict', 'communal violence',
+    'curfew', 'internet shutdown', 'bandh',
+]
+
+
+# from sifter.py
+CHINA_PAKISTAN_TRIGGERS = [
+    'china', 'chinese', 'beijing', 'pla ', 'lac ',
+    'pakistan', 'isi ', 'rawalpindi',
+    'belt and road', 'bri ', 'cpec',
+    'south china sea', 'quad',
+    'dalai lama', 'tibet', 'arunachal claim',
+]
+
+
+# from keyword_engine.py
+SEED_KEYWORDS = {
+    "primary": [
+        "insurgency", "border infiltration", "arms smuggling", "illegal immigration",
+        "drone activity", "ethnic clashes", "military movement", "drug trafficking",
+        "ceasefire violation", "cross-border shelling", "militant hideout",
+        "arms cache", "ied explosion", "ambush", "encounter killing",
+        "extortion racket", "kidnapping", "forced recruitment",
+        "refugee influx", "demographic shift", "radicalization",
+        "cyber attack", "surveillance breach", "espionage",
+        "infrastructure sabotage", "dual-use facility",
+    ],
+    "geo": [
+        "Manipur violence", "Assam border tension", "Tripura infiltration",
+        "Nagaland ceasefire", "Meghalaya coal mafia", "Mizoram refugee crisis",
+        "Arunachal incursion", "Moreh border crossing", "Dawki checkpoint",
+        "Tawang standoff", "Siliguri corridor", "Chicken Neck vulnerability",
+    ],
+    "cross_border": [
+        # ── Existing NER-relevant cross-border seeds ───────────────────────
+        "India Bangladesh border issue", "Myanmar insurgent camps",
+        "Rohingya infiltration India", "BGB BSF coordination",
+        "China PLA activity Arunachal", "Pakistan ISI northeast",
+        "Myanmar junta resistance", "Chin refugee Mizoram",
+        "Arakan Army India border", "Bangladesh India water dispute",
+
+        # ── Bangladesh — events with NER impact ────────────────────────────
+        # Each phrase pairs a BD entity/topic with an NER-relevant anchor
+        # (border, infiltration, smuggling, India relations, NER state names,
+        # insurgent groups operating across the BD border). Pure domestic-BD
+        # politics is intentionally excluded — those don't help NER analysts.
+
+        # Indo-Bangladesh diplomacy & political ties
+        "India Bangladesh diplomatic relations",
+        "Bangladesh Sheikh Hasina India visit",
+        "BNP rally India relations",
+        "Awami League India bilateral",
+        "Indo-Bangla connectivity Northeast",
+
+        # China–Bangladesh nexus (strategic concern for NER)
+        "China Bangladesh strategic investment",
+        "China loan Bangladesh debt trap",
+        "Bangladesh military exercise China",
+        "BNS submarine Chinese supply",
+        "Belt Road Bangladesh Chittagong",
+
+        # Bangladesh armed forces / paramilitary at NER border
+        "BGB border firing infiltrator",
+        "BSF BGB joint patrol",
+        "Bangladesh Rifles Tripura border",
+        "Bangladesh Coast Guard smuggling seizure",
+
+        # Border crime & smuggling impacting NER
+        "Tripura Bangladesh cattle smuggling",
+        "Meghalaya Dawki coal smuggling",
+        "Bangladesh fake currency NER seizure",
+        "Yaba pills Bangladesh border",
+        "Bangladesh phensedyl smuggling Assam",
+        "human trafficking Bangladesh India border",
+        "arms smuggling Bangladesh NSCN",
+
+        # Insurgency in BD-NER border belt
+        "ULFA Bangladesh hideout",
+        "NSCN Bangladesh refuge",
+        "JMB Ansar al Islam India border",
+        "HuJI Bangladesh terror Northeast",
+        "Chittagong Hill Tracts insurgency Tripura",
+
+        # Refugee / minority movement
+        "Hindu minority attack Bangladesh",
+        "Rohingya Bangladesh repatriation Myanmar",
+        "Cox Bazar refugee crisis spillover",
+        "Bangladesh Hindu Tripura refugee",
+
+        # Political stability with cross-border spillover
+        "Bangladesh election violence border",
+        "Hefazat Islamists Bangladesh",
+        "Bangladesh political unrest infiltration",
+        "Khaleda Zia BNP protest border",
+
+        # Economic stability impacting NER trade
+        "Bangladesh forex crisis trade",
+        "Bangladesh garment workers protest",
+        "Bangladesh economic slowdown Northeast trade",
+
+        # Water / energy / infrastructure shared with NER
+        "Teesta water sharing dispute",
+        "Ganges Farakka treaty",
+        "Bangladesh Maitree power import",
+        "Bangladesh Padma Bridge trade impact",
+        "Bangladesh Northeast India transit",
+    ],
+}
+
+
+# from knowledge_graph.py
+MILITANT_ALIASES: dict[str, str] = {
+    # ── ULFA (Assam) ──
+    "ulfa":                                     "ULFA-I",
+    "ulfa-i":                                   "ULFA-I",
+    "ulfa(i)":                                  "ULFA-I",
+    "ulfa (i)":                                 "ULFA-I",
+    "ulfa independent":                         "ULFA-I",
+    "united liberation front of asom":          "ULFA-I",
+    "united liberation front of assam":         "ULFA-I",
+    "ulfa pro-talk":                            "ULFA (Pro-Talk)",
+    "ulfa (pro-talk)":                          "ULFA (Pro-Talk)",
+    # ── NSCN (Nagaland) ──
+    "nscn":                                     "NSCN-IM",   # default to IM (dominant faction)
+    "nscn-im":                                  "NSCN-IM",
+    "nscn(im)":                                 "NSCN-IM",
+    "nscn (im)":                                "NSCN-IM",
+    "nscn isak muivah":                         "NSCN-IM",
+    "nscn isak-muivah":                         "NSCN-IM",
+    "national socialist council of nagaland im":"NSCN-IM",
+    "nscn-k":                                   "NSCN-K",
+    "nscn(k)":                                  "NSCN-K",
+    "nscn (k)":                                 "NSCN-K",
+    "nscn khaplang":                            "NSCN-K",
+    "national socialist council of nagaland k": "NSCN-K",
+    "nscn-kk":                                  "NSCN-KK",
+    "nscn-r":                                   "NSCN-R",
+    # ── PLA / Manipur groups ──
+    # Bare "pla" / "people's liberation army" are resolved by context in
+    # normalize_actor (China's PLA is not PLA Manipur).
+    "pla manipur":                              "PLA Manipur",
+    "pla (manipur)":                            "PLA Manipur",
+    "people's liberation army manipur":         "PLA Manipur",
+    "pla (china)":                              "PLA (China)",
+    "chinese pla":                              "PLA (China)",
+    "pla (unspecified)":                        "PLA (unspecified)",
+    "arambai tenggol":                          "Arambai Tenggol",
+    "arambai":                                  "Arambai Tenggol",
+    "meitei leepun":                            "Meitei Leepun",
+    "prepak":                                   "PREPAK",
+    "people's revolutionary party of kangleipak":"PREPAK",
+    "unlf":                                     "UNLF",
+    "united national liberation front":         "UNLF",
+    "kcp":                                      "KCP",
+    "kangleipak communist party":               "KCP",
+    "pulf":                                     "PULF",
+    "people's united liberation front":         "PULF",
+    "mnpf":                                     "MNPF",
+    "meitei national people's front":           "MNPF",
+    "kuki militants":                           "Kuki militants",
+    "kuki-zo militants":                        "Kuki militants",
+    "kuki armed groups":                        "Kuki militants",
+    "kuki":                                     "Kuki militants",
+    # ── NDFB (Bodoland / Assam) ──
+    "ndfb":                                     "NDFB",
+    "ndfb-s":                                   "NDFB-S",
+    "ndfb songbijit":                           "NDFB-S",
+    "ndfb-rd":                                  "NDFB-RD",
+    "ndfb ranjan daimary":                      "NDFB-RD",
+    "ndfb-p":                                   "NDFB-P",
+    "national democratic front of bodoland":    "NDFB",
+    # ── Assam others ──
+    "kplt":                                     "KPLT",
+    "karbi people's liberation tigers":         "KPLT",
+    "klo":                                      "KLO",
+    "kamatapur liberation organisation":        "KLO",
+    "upds":                                     "UPDS",
+    "united people's democratic solidarity":    "UPDS",
+    # ── Meghalaya ──
+    "hnlc":                                     "HNLC",
+    "hynniewtrep national liberation council":  "HNLC",
+    "gnla":                                     "GNLA",
+    "garo national liberation army":            "GNLA",
+    # ── Tripura ──
+    "nlft":                                     "NLFT",
+    "national liberation front of tripura":     "NLFT",
+    "attf":                                     "ATTF",
+    "all tripura tiger force":                  "ATTF",
+    # ── Mizoram ──
+    "zrf":                                      "ZRF",
+    "zoram reunification front":                "ZRF",
+    # ── Myanmar armed groups ──
+    "arakan army":                              "Arakan Army",
+    "tatmadaw":                                 "Myanmar Military",
+    "myanmar military":                         "Myanmar Military",
+    "myanmar army":                             "Myanmar Military",
+    "tnla":                                     "TNLA",
+    "ta'ang national liberation army":          "TNLA",
+    "kia":                                      "KIA",
+    "kachin independence army":                 "KIA",
+    "pdf myanmar":                              "PDF Myanmar",
+    "people's defence force":                   "PDF Myanmar",
+    "chin national army":                       "Chin National Army",
+    "cna":                                      "Chin National Army",
+    "mndaa":                                    "MNDAA",
+    "myanmar national democratic alliance army":"MNDAA",
+    # ── Bangladesh armed groups ──
+    "arsa":                                     "ARSA",
+    "arakan rohingya salvation army":           "ARSA",
+    "jmb":                                      "JMB",
+    "jamaat-ul-mujahideen bangladesh":          "JMB",
+    "ansar al-islam":                           "Ansar al-Islam",
+    # ── Indian security forces (canonical display names) ──
+    "border security force":                    "BSF",
+    "central reserve police force":             "CRPF",
+    "assam rifles":                             "Assam Rifles",
+    "indian army":                              "Indian Army",
+    "national investigation agency":            "NIA",
+}
+
+
+# from routers/cross_border.py
+GEO_BOOST_INDIA = {"moreh", "champhai", "agartala", "dawki", "sutarkandi", "karimganj", "silchar", "churachandpur"}
+
+
+# from routers/cross_border.py
+GEO_BOOST_BD = {"cox's bazar", "bandarban", "chittagong", "sylhet", "teknaf", "rangamati", "comilla", "brahmanbaria", "dhaka", "moulvibazar", "beanibazar", "bogura", "sherpur"}
+
+
+# from routers/cross_border.py
+GEO_BOOST_MM = {"chin state", "sagaing", "tamu", "rakhine", "kachin", "shan", "mandalay", "kalay", "hakha", "falam", "nay pyi taw", "yangon", "minbya"}
+
+
+# from routers/cross_border.py
+INDIA_BORDER_STATES = {"manipur", "mizoram", "nagaland", "assam", "tripura", "meghalaya", "arunachal pradesh", "arunachal", "sikkim"}
+
+
+# from routers/cross_border.py
+BD_KEYWORDS = {"bangladesh", "dhaka", "bgb", "rohingya", "cox's bazar", "chittagong", "sylhet", "teknaf", "bandarban", "awami league", "bnp", "hasina", "yunus", "indo-bangladesh"}
+
+
+# from routers/cross_border.py
+MM_KEYWORDS = {"myanmar", "burma", "tatmadaw", "chin state", "sagaing", "rakhine", "kachin", "shan state", "tamu", "nscn", "kalay", "hakha", "min aung hlaing", "junta", "indo-myanmar", "chin hills"}
+
+
+# from brief_visuals.py
+LOCATION_COORDS = {
+    # Assam
+    "Guwahati": [26.144, 91.736], "Silchar": [24.827, 92.798],
+    "Dibrugarh": [27.480, 94.912], "Jorhat": [26.747, 94.206],
+    "Tezpur": [26.633, 92.793], "Tinsukia": [27.488, 95.361],
+    "Nagaon": [26.348, 92.686], "Sivasagar": [26.984, 94.637],
+    "Karimganj": [24.869, 92.355], "Barpeta": [26.321, 91.005],
+    "Goalpara": [26.170, 90.623], "Kokrajhar": [26.399, 90.269],
+    "Dhubri": [26.015, 89.975], "Hailakandi": [24.682, 92.562],
+    "Haflong": [25.165, 93.021], "Tingkhong": [27.211, 95.015],
+    "Numaligarh": [26.668, 93.693], "Bongaigaon": [26.477, 90.558],
+    "Lakhimpur": [27.234, 94.101],
+    # RAS stations not in the frontend gazetteer
+    "Narangi": [26.190, 91.828], "Narengi": [26.190, 91.828],
+    "Misamari": [26.793, 92.605], "Missamari": [26.793, 92.605],
+    "Likabali": [27.660, 94.720], "Lekabali": [27.660, 94.720],
+    "Panitola": [27.457, 95.257],
+    "Masimpur": [24.793, 92.850], "Mashimpur": [24.793, 92.850],
+    # Manipur
+    "Imphal": [24.818, 93.944], "Moreh": [24.241, 94.272],
+    "Churachandpur": [24.337, 93.682], "Senapati": [25.262, 94.015],
+    "Ukhrul": [25.130, 94.365], "Bishnupur": [24.620, 93.762],
+    "Thoubal": [24.639, 93.999], "Chandel": [24.221, 94.027],
+    "Tamenglong": [24.979, 93.498], "Jiribam": [24.798, 93.115],
+    "Kangpokpi": [25.146, 93.953],
+    # Mizoram
+    "Aizawl": [23.727, 92.718], "Lunglei": [22.888, 92.735],
+    "Champhai": [23.457, 93.326], "Serchhip": [23.311, 92.843],
+    "Lawngtlai": [22.517, 92.897], "Kolasib": [24.225, 92.683],
+    # Nagaland
+    "Kohima": [25.675, 94.109], "Dimapur": [25.906, 93.728],
+    "Mokokchung": [26.327, 94.519], "Tuensang": [26.272, 94.821],
+    "Wokha": [26.103, 94.262], "Zunheboto": [26.013, 94.520],
+    "Phek": [25.669, 94.466], "Mon": [26.726, 95.017],
+    # Arunachal Pradesh
+    "Itanagar": [27.085, 93.609], "Naharlagun": [27.104, 93.696],
+    "Tawang": [27.586, 91.867], "Bomdila": [27.264, 92.422],
+    "Pasighat": [28.063, 95.325], "Ziro": [27.541, 93.833],
+    "Along": [28.160, 94.800], "Tezu": [27.916, 96.172],
+    "Khonsa": [27.014, 95.516], "Changlang": [27.129, 95.746],
+    "Dibang Valley": [28.500, 95.500], "Anjaw": [28.200, 96.800],
+    "Namsai": [27.680, 95.832], "Longding": [26.930, 95.568],
+    # Meghalaya
+    "Shillong": [25.574, 91.882], "Tura": [25.513, 90.216],
+    "Jowai": [25.451, 92.202], "Nongstoin": [25.519, 91.264],
+    "Baghmara": [25.197, 90.635], "Resubelpara": [25.884, 90.726],
+    # Tripura
+    "Agartala": [23.836, 91.279], "Dharmanagar": [24.374, 92.168],
+    "Udaipur": [23.538, 91.487], "Sabroom": [23.007, 91.715],
+    "Belonia": [23.254, 91.451], "Kailashahar": [24.332, 92.010],
+    "Khowai": [24.072, 91.614],
+    # Sikkim / West Bengal (Siliguri Corridor)
+    "Gangtok": [27.339, 88.612], "Siliguri": [26.717, 88.429],
+    "Jalpaiguri": [26.542, 88.729], "Cooch Behar": [26.324, 89.446],
+    "Alipurduar": [26.486, 89.526], "Darjeeling": [27.036, 88.263],
+    "Kalimpong": [27.059, 88.469], "Kurseong": [26.886, 88.278],
+    "Raiganj": [25.621, 88.124], "Islampur": [26.260, 88.184],
+    "Siliguri Corridor": [26.717, 88.429],
+    "Chicken's Neck": [26.5, 88.5], "Chickens Neck": [26.5, 88.5],
+    "Terai": [26.8, 88.6],
+    # Bangladesh
+    "Dhaka": [23.810, 90.413], "Chittagong": [22.335, 91.834],
+    "Sylhet": [24.899, 91.872], "Cox's Bazar": [21.428, 92.005],
+    "Coxs Bazar": [21.428, 92.005], "Bandarban": [22.195, 92.219],
+    "Teknaf": [20.861, 92.303], "Khulna": [22.845, 89.540],
+    "Rajshahi": [24.374, 88.602], "Rangpur": [25.746, 89.252],
+    "Mymensingh": [24.747, 90.407], "Jessore": [23.163, 89.208],
+    "Comilla": [23.461, 91.180], "Bogra": [24.848, 89.372],
+    "Barisal": [22.701, 90.370], "Narayanganj": [23.623, 90.499],
+    "Rangamati": [22.644, 92.201], "Khagrachhari": [23.122, 91.950],
+    # Myanmar
+    "Naypyidaw": [19.745, 96.129], "Yangon": [16.867, 96.195],
+    "Mandalay": [21.978, 96.084], "Tamu": [24.213, 94.301],
+    "Sagaing": [21.877, 95.979], "Chin State": [22.500, 93.700],
+    "Sagaing Region": [23.500, 95.000], "Rakhine": [20.000, 93.500],
+    "Kayah": [19.500, 97.500], "Kachin": [25.500, 96.500],
+    # Generic NE
+    "Brahmaputra": [27.200, 93.500], "Barak Valley": [24.800, 92.800],
+    "Lushai Hills": [23.200, 92.800], "Naga Hills": [25.700, 94.300],
+}
+
+
+# from brief_visuals.py
+STATE_CENTERS = {
+    "Arunachal Pradesh": [28.0, 94.5], "Assam": [26.2, 92.5],
+    "Nagaland": [26.0, 94.5], "Manipur": [24.8, 93.9],
+    "Meghalaya": [25.5, 91.3], "Tripura": [23.8, 91.7],
+    "Mizoram": [23.2, 92.8], "Sikkim": [27.5, 88.5],
+    "West Bengal": [24.5, 88.0], "Bangladesh": [23.7, 90.3],
+    "Myanmar": [21.5, 96.5],
+}
+
+
+# from brief_visuals.py
+MAP_BOUNDS = {"lon_min": 88.0, "lon_max": 97.5, "lat_min": 21.5, "lat_max": 29.5}
+
+
+# from routers/trends.py
+NER_STATES_FULL = list(dict.fromkeys(NER_STATES + ["Nagaland", "Sikkim"]))
+
+
+# from routers/brief_monthly.py
+BRIEF_STATES_FULL = list(dict.fromkeys(NER_STATES + ["Nagaland", "Sikkim"]))
+
+
+# from routers/brief_monthly.py
+BRIEF_BORDER_COUNTRIES = {"Bangladesh", "Myanmar", "Bhutan", "China", "Nepal"}

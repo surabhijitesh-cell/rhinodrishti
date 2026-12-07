@@ -18,13 +18,14 @@ from typing import Dict, List, Optional
 from collections import defaultdict
 from shared import db, intelligence_col, NER_STATES, logger
 from intel_rules import is_cross_border_item, cross_border_query, CROSS_BORDER_COUNTRIES
+from region_packs import pack
 
 router = APIRouter()
 
 # Full NER state set including Nagaland + Sikkim (shared.NER_STATES omits these
 # because some queries use it as an exclusion list — keep that untouched, but
 # Trends + Stability Index must cover all 8 NER states).
-NER_STATES_FULL = list(dict.fromkeys(NER_STATES + ["Nagaland", "Sikkim"]))
+NER_STATES_FULL = pack.NER_STATES_FULL  # region data: region_packs/
 
 # ── Range parsing ─────────────────────────────────────────────────────────────
 _RANGE_HOURS = {"24h": 24, "7d": 24*7, "30d": 24*30, "90d": 24*90, "365d": 24*365}

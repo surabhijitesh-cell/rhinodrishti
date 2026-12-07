@@ -5,6 +5,7 @@ from typing import Optional
 from datetime import datetime, timezone, timedelta
 from shared import db, intelligence_col, feedback_col, logger, has_non_latin_chars
 from intel_rules import cross_border_query
+from region_packs import pack
 
 router = APIRouter()
 
@@ -13,9 +14,9 @@ FETCH_CAP = 2000
 HIDDEN_TAGS = ["not_relevant", "unprocessed", "stage0_filtered", "stage05_filtered", "stage1_filtered"]
 
 # Geographic boost locations
-GEO_BOOST_INDIA = {"moreh", "champhai", "agartala", "dawki", "sutarkandi", "karimganj", "silchar", "churachandpur"}
-GEO_BOOST_BD = {"cox's bazar", "bandarban", "chittagong", "sylhet", "teknaf", "rangamati", "comilla", "brahmanbaria", "dhaka", "moulvibazar", "beanibazar", "bogura", "sherpur"}
-GEO_BOOST_MM = {"chin state", "sagaing", "tamu", "rakhine", "kachin", "shan", "mandalay", "kalay", "hakha", "falam", "nay pyi taw", "yangon", "minbya"}
+GEO_BOOST_INDIA = pack.GEO_BOOST_INDIA  # region data: region_packs/
+GEO_BOOST_BD = pack.GEO_BOOST_BD  # region data: region_packs/
+GEO_BOOST_MM = pack.GEO_BOOST_MM  # region data: region_packs/
 
 CATEGORY_ORDER = ["defence", "diplomatic", "internal_politics", "economics"]
 CATEGORY_LABELS = {
@@ -34,9 +35,9 @@ _CAT_KEYWORDS = {
 }
 
 # Indian states that border Bangladesh/Myanmar
-INDIA_BORDER_STATES = {"manipur", "mizoram", "nagaland", "assam", "tripura", "meghalaya", "arunachal pradesh", "arunachal", "sikkim"}
-BD_KEYWORDS = {"bangladesh", "dhaka", "bgb", "rohingya", "cox's bazar", "chittagong", "sylhet", "teknaf", "bandarban", "awami league", "bnp", "hasina", "yunus", "indo-bangladesh"}
-MM_KEYWORDS = {"myanmar", "burma", "tatmadaw", "chin state", "sagaing", "rakhine", "kachin", "shan state", "tamu", "nscn", "kalay", "hakha", "min aung hlaing", "junta", "indo-myanmar", "chin hills"}
+INDIA_BORDER_STATES = pack.INDIA_BORDER_STATES  # region data: region_packs/
+BD_KEYWORDS = pack.BD_KEYWORDS  # region data: region_packs/
+MM_KEYWORDS = pack.MM_KEYWORDS  # region data: region_packs/
 
 
 def _s(value) -> str:

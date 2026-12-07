@@ -6,6 +6,7 @@ Designed to be FAST with zero LLM calls — pure rule-based pattern matching.
 """
 import re
 import logging
+from region_packs import pack
 
 logger = logging.getLogger(__name__)
 
@@ -13,63 +14,17 @@ logger = logging.getLogger(__name__)
 # HIGH-PRIORITY TRIGGER CATEGORIES
 # ============================================================
 
-BORDER_INSTABILITY_TRIGGERS = [
-    'drone', 'uav', 'unmanned aerial', 'quadcopter',
-    'border firing', 'border breach', 'border violation', 'infiltration',
-    'bsf firing', 'bgb firing', 'border skirmish',
-    'mizoram border', 'myanmar border', 'manipur border', 'arunachal border',
-    'moreh', 'champhai', 'zokhawthar', 'dawki', 'sutarkandi',
-    'border fence', 'fence cutting', 'border patrol', 'border alert',
-    'fencing breach', 'cross-border firing', 'unprovoked firing',
-    'loc violation', 'ceasefire violation',
-]
+BORDER_INSTABILITY_TRIGGERS = pack.BORDER_INSTABILITY_TRIGGERS  # region data: region_packs/
 
-INFRASTRUCTURE_TRIGGERS = [
-    'radar installation', 'radar station', 'surveillance radar',
-    'rail line', 'railway', 'rail project', 'railway bridge',
-    'airstrip', 'airfield', 'air base', 'helipad',
-    'road construction', 'highway', 'border road', 'bro ',
-    'bridge construction', 'river bridge', 'brahmaputra bridge',
-    'strategic tunnel', 'tunnel project',
-    'telecom tower', 'signal station', 'communication relay',
-]
+INFRASTRUCTURE_TRIGGERS = pack.INFRASTRUCTURE_TRIGGERS  # region data: region_packs/
 
-REFUGEE_MOVEMENT_TRIGGERS = [
-    'refugee', 'displaced', 'exodus', 'mass migration',
-    'rohingya', 'rohingya influx', 'refugee camp',
-    'illegal crossing', 'illegal immigrant', 'push back',
-    'deportation', 'detention camp', 'foreigner tribunal',
-    'border crossing', 'influx', 'undocumented migrant',
-    'nrc ', 'national register', 'citizenship',
-]
+REFUGEE_MOVEMENT_TRIGGERS = pack.REFUGEE_MOVEMENT_TRIGGERS  # region data: region_packs/
 
-MILITARY_TRIGGERS = [
-    'military deployment', 'troop movement', 'army movement',
-    'assam rifles', 'crpf deployment', 'bsf alert',
-    'afspa', 'operation launch', 'combing operation',
-    'encounter', 'gunfight', 'ambush', 'exchange of fire',
-    'ied ', 'improvised explosive', 'bomb blast', 'grenade attack',
-    'arms recovery', 'arms cache', 'weapons seizure',
-    'ceasefire', 'surrender', 'militant arrest',
-    'pla ', 'tatmadaw', 'chinese military', 'pakistan isi',
-]
+MILITARY_TRIGGERS = pack.MILITARY_TRIGGERS  # region data: region_packs/
 
-INSURGENCY_TRIGGERS = [
-    'ulfa', 'nscn', 'hnlc', 'nlft', 'pla ', 'knf',
-    'corcom', 'meitei', 'kuki', 'naga', 'bodo',
-    'insurgent', 'militant', 'separatist', 'extremist',
-    'underground group', 'banned outfit', 'proscribed',
-    'ethnic clash', 'tribal conflict', 'communal violence',
-    'curfew', 'internet shutdown', 'bandh',
-]
+INSURGENCY_TRIGGERS = pack.INSURGENCY_TRIGGERS  # region data: region_packs/
 
-CHINA_PAKISTAN_TRIGGERS = [
-    'china', 'chinese', 'beijing', 'pla ', 'lac ',
-    'pakistan', 'isi ', 'rawalpindi',
-    'belt and road', 'bri ', 'cpec',
-    'south china sea', 'quad',
-    'dalai lama', 'tibet', 'arunachal claim',
-]
+CHINA_PAKISTAN_TRIGGERS = pack.CHINA_PAKISTAN_TRIGGERS  # region data: region_packs/
 
 # Combine all triggers for fast lookup
 ALL_TRIGGERS = {
