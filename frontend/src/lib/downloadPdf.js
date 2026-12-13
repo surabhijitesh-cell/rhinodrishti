@@ -10,12 +10,13 @@
  * @param {object} axiosInstance - the project's axios (with auth interceptor)
  * @param {string} url           - absolute or API-relative URL to GET
  * @param {string} filename      - filename for the downloaded file
+ * @param {string} [type]         - file type, for downloads other than PDF
  * @returns {Promise<{ok: boolean, error?: string, status?: number}>}
  */
-export async function downloadPdf(axiosInstance, url, filename) {
+export async function downloadPdf(axiosInstance, url, filename, type = "application/pdf") {
   try {
     const res = await axiosInstance.get(url, { responseType: "blob" });
-    const blob = new Blob([res.data], { type: "application/pdf" });
+    const blob = new Blob([res.data], { type });
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = objectUrl;

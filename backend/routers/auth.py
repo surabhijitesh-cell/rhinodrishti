@@ -61,7 +61,7 @@ async def login(data: UserLogin, request: Request):
 
     login_limiter.clear(limit_key)
     user_limiter.clear(user_key)
-    session_id = await start_session(user, ip_address)
+    session_id = await start_session(user, ip_address, request.headers.get("user-agent", ""))
     token = create_access_token(
         {"sub": user["id"], "role": user.get("role", "viewer"), "session_id": session_id},
         token_version=user.get("token_version", 0),

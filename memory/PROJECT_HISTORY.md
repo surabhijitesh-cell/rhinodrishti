@@ -192,3 +192,7 @@ Credits arrived; grading resumed on 5 Dec about 04:45 IST on Gemini 3.5 Flash-Li
 
 ## 2026-12-07 — fix/reports-bangladesh-myanmar-filter (Sarva Drishti moved out of Rhino)
 Rohit decided Sarva Drishti must never touch Rhino's live code. Today's four region-file updates (2c86d51, 9088e44, e21af9f, 86a9a4b) were undone in one commit; Rhino's code is identical to cd6a11f again. All Sarva work now lives in the separate private repo `sarvadrishti` (own Render, Vercel, database); Rhino updates reach it only by a one-way copy, clashes merged by hand on the Sarva side.
+
+## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (User Activity Analytics)
+New admin page "User Activity Analytics" beside User Management: weekly ratings, trends and user-by-week tables, filters, A3 RESTRICTED PDF and CSV, all from the same login and action records as the weekly User Activity Summary. All 18 user rows in the three saved weekly PDFs (14 Sep to 4 Oct) match exactly. Weeks now run Monday to Sunday India time, in the weekly report too.
+Reported hours can exceed 168 a week (open tabs, overlapping logins, shared IOD_1 account): shown unchanged with a warning, with a corrected view beside it. From this release the app measures real use (mouse or keyboard in the last 5 minutes) and tags automated logins. Logout is still never recorded: the app drops the sign-in key before telling the server, and fixing it as is would sign out everyone sharing that account.

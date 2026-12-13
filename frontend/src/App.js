@@ -22,6 +22,7 @@ import Handbook from "./pages/Handbook";
 import TrainingSummary from "./pages/TrainingSummary";
 import CrossBorderWatch from "./pages/CrossBorderWatch";
 import UserManagement from "./pages/UserManagement";
+import UserAnalytics from "./pages/UserAnalytics";
 import UpdatesPage from "./pages/UpdatesPage";
 import ReportsPage from "./pages/ReportsPage";
 import AdminMonitoring from "./pages/AdminMonitoring";
@@ -115,6 +116,7 @@ function AppRoutes() {
                 <Route path="/upload" element={<DocumentUpload api={API} />} />
                 <Route path="/handbook" element={<Handbook api={API} />} />
                 <Route path="/user-management" element={<ProtectedRoute roles={ADMIN_ONLY}><UserManagement api={API} /></ProtectedRoute>} />
+                <Route path="/user-analytics" element={<ProtectedRoute roles={ADMIN_ONLY}><UserAnalytics api={API} /></ProtectedRoute>} />
                 <Route path="/updates" element={<UpdatesPage api={API} />} />
                 <Route path="/reports" element={<ReportsPage api={API} />} />
                 <Route path="/admin" element={<ProtectedRoute roles={ADMIN_ONLY}><AdminMonitoring api={API} /></ProtectedRoute>} />

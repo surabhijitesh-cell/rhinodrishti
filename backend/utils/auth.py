@@ -4,7 +4,7 @@ import jwt
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 from passlib.context import CryptContext
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, Header, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -82,7 +82,10 @@ def verify_token(token: str) -> dict:
         raise HTTPException(status_code=401, detail="Invalid token")
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(security)):
+async def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    x_user_active: Optional[str] = Header(None),
+):
     if not credentials:
         raise HTTPException(status_code=401, detail="Not authenticated")
     payload = verify_token(credentials.credentials)
@@ -112,7 +115,8 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     session_id = payload.get("session_id")
     if session_id:
         from user_activity import touch_session
-        await touch_session(session_id)
+        # "1"/"0" from the browser: was the mouse or keyboard used in the last few minutes.
+        await touch_session(session_id, x_user_active == "1" if x_user_active in ("0", "1") else None)
 
     return user
 

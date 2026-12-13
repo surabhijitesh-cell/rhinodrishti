@@ -1,14 +1,24 @@
 """
 User Activity endpoints (admin-only): Currently Online + date-range Activity
-Report (JSON + PDF), backing the User Management > Activity tab.
+Report (JSON + PDF), backing the User Management > Activity tab, and the weekly
+User Activity Analytics (JSON + PDF + CSV).
 """
 import io
-from datetime import datetime, timezone
+from datetime import date, datetime
+from typing import Annotated, Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
+from pydantic import StringConstraints
 
 from utils.auth import require_admin_role
-from user_activity import get_online_sessions, build_activity_report
+from utils.pdf_render import render_pdf_off_loop
+from user_activity import get_online_sessions, build_activity_report, log_action
+from activity_analytics import (
+    DEFAULT_WEEKS, WEEK_PRESETS, PeriodError, build_activity_analytics, custom_weeks, last_completed_weeks,
+)
+from activity_analytics_export import render_csv, render_pdf
+from brief_periods import IST
+from shared import logger
 
 router = APIRouter()
 
@@ -19,14 +29,22 @@ async def currently_online(admin: dict = Depends(require_admin_role)):
     return {"sessions": sessions, "count": len(sessions)}
 
 
+def _check_dates(date_from: str, date_to: str) -> None:
+    try:
+        ordered = date.fromisoformat(date_from) <= date.fromisoformat(date_to)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Dates must look like 2026-09-01")
+    if not ordered:
+        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
+
+
 @router.get("/admin/user-activity/report")
 async def activity_report(
     date_from: str = Query(..., description="ISO date, e.g. 2026-09-01"),
     date_to: str = Query(..., description="ISO date, e.g. 2026-09-07"),
     admin: dict = Depends(require_admin_role),
 ):
-    if date_from > date_to:
-        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
+    _check_dates(date_from, date_to)
     return await build_activity_report(date_from, date_to)
 
 
@@ -198,8 +216,7 @@ async def activity_report_pdf(
     date_to: str = Query(...),
     admin: dict = Depends(require_admin_role),
 ):
-    if date_from > date_to:
-        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
+    _check_dates(date_from, date_to)
     report = await build_activity_report(date_from, date_to)
     try:
         pdf_bytes = _render_summary_pdf(report)
@@ -218,8 +235,7 @@ async def activity_report_pdf_detail(
     date_to: str = Query(...),
     admin: dict = Depends(require_admin_role),
 ):
-    if date_from > date_to:
-        raise HTTPException(status_code=400, detail="date_from must not be after date_to")
+    _check_dates(date_from, date_to)
     report = await build_activity_report(date_from, date_to)
     try:
         pdf_bytes = _render_detail_pdf(report)
@@ -230,3 +246,80 @@ async def activity_report_pdf_detail(
         io.BytesIO(pdf_bytes), media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+# ── User Activity Analytics ──────────────────────────────────────────────────
+
+class AnalyticsQuery:
+    """The analytics control bar, shared by the screen, the PDF and the CSV."""
+
+    def __init__(
+        self,
+        weeks: int = Query(DEFAULT_WEEKS, description="Last N completed weeks"),
+        date_from: Optional[date] = Query(None, description="Custom range start (IST day)"),
+        date_to: Optional[date] = Query(None, description="Custom range end (IST day)"),
+        include_partial: bool = Query(False),
+        iod: Optional[str] = Query(None, max_length=40),
+        users: list[Annotated[str, StringConstraints(max_length=64)]] = Query([], max_length=200),
+        sort: Literal["ratings", "logins", "hours", "username"] = Query("ratings"),
+        hours: Literal["reported", "corrected"] = Query("reported"),
+        include_unused: bool = Query(False),
+        compare: bool = Query(True),
+    ):
+        self.today = datetime.now(IST).date()
+        custom = date_from is not None or date_to is not None
+        try:
+            if custom and not (date_from and date_to):
+                raise PeriodError("Choose both a start and an end date.")
+            if not custom and weeks not in WEEK_PRESETS:
+                raise PeriodError(f"Choose the last {', '.join(map(str, WEEK_PRESETS))} weeks or a custom range.")
+            self.weeks = (custom_weeks(date_from, date_to, self.today, include_partial) if custom
+                          else last_completed_weeks(weeks, self.today))
+        except PeriodError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        hidden_partial = custom and (self.weeks[0]["start"], self.weeks[-1]["end"]) != (date_from, date_to)
+        self.options = {"iod": iod or None, "usernames": users or None, "sort": sort, "hours": hours,
+                        "include_unused": include_unused, "hidden_partial": hidden_partial, "compare": compare}
+
+    async def build(self) -> dict:
+        return await build_activity_analytics(self.weeks, self.today, **self.options)
+
+
+def _attachment(content, media_type: str, payload: dict, ext: str) -> Response:
+    p = payload["period"]
+    name = f"user_activity_analytics_{p['start']}_to_{p['end']}.{ext}"
+    return Response(content, media_type=media_type, headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+async def _audit_export(admin: dict, kind: str, payload: dict) -> None:
+    p, f = payload["period"], payload["filters"]
+    await log_action(admin, "analytics_export",
+                     f"{kind} {p['start']} to {p['end']}; iod={f['iod'] or 'all'}; users={','.join(f['users']) or 'all'}")
+
+
+@router.get("/admin/user-activity/analytics")
+async def activity_analytics(admin: dict = Depends(require_admin_role), query: AnalyticsQuery = Depends()):
+    return await query.build()
+
+
+@router.get("/admin/user-activity/analytics/pdf")
+async def activity_analytics_pdf(
+    metric: Literal["logins", "ratings", "hours", "uploads", "training"] = Query("logins"),
+    admin: dict = Depends(require_admin_role),
+    query: AnalyticsQuery = Depends(),
+):
+    payload = await query.build()
+    try:
+        content = await render_pdf_off_loop(render_pdf, payload, metric)
+    except Exception:
+        logger.exception("Analytics PDF failed")
+        raise HTTPException(status_code=500, detail="The PDF could not be created. Please try again.")
+    await _audit_export(admin, "PDF", payload)
+    return _attachment(content, "application/pdf", payload, "pdf")
+
+
+@router.get("/admin/user-activity/analytics/csv")
+async def activity_analytics_csv(admin: dict = Depends(require_admin_role), query: AnalyticsQuery = Depends()):
+    payload = await query.build()
+    await _audit_export(admin, "CSV", payload)
+    return _attachment(render_csv(payload), "text/csv; charset=utf-8", payload, "csv")

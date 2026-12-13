@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
+import { isInUse, watchPresence } from "../lib/userPresence";
 import { toast } from "sonner";
 
 const AuthContext = createContext(null);
@@ -38,12 +39,15 @@ export function AuthProvider({ children, api }) {
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState({ state: "ok", expiresAt: null });
 
+  useEffect(watchPresence, []);
+
   // Axios interceptor — attach token to every request
   useEffect(() => {
     const reqInterceptor = axios.interceptors.request.use((config) => {
       const token = localStorage.getItem("rd_token");
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+        config.headers["X-User-Active"] = isInUse() ? "1" : "0";
       }
       return config;
     });
