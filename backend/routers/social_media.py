@@ -27,6 +27,7 @@ from utils.roles import require_analyst_or_admin
 from pydantic import BaseModel
 from shared import db, logger
 from utils.auth import require_admin_role
+from utils.redact import youtube_auth
 import apify_social_fetcher
 
 router = APIRouter()
@@ -158,7 +159,8 @@ async def test_social_connections():
             async with httpx.AsyncClient(timeout=8) as hc:
                 r = await hc.get(
                     "https://www.googleapis.com/youtube/v3/videos",
-                    params={"key": yt_key, "id": "dQw4w9WgXcQ", "part": "id"},
+                    params={"id": "dQw4w9WgXcQ", "part": "id"},
+                    headers=youtube_auth(yt_key),
                 )
             if r.status_code == 200:
                 results["youtube"] = {"status": "ok", "message": "Connected — YouTube Data API v3 active"}

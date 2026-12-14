@@ -24,6 +24,7 @@ import httpx
 
 from apify_social_fetcher import _run_actor
 from llm_client import get_client, MODEL
+from utils.redact import youtube_auth
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +63,7 @@ async def fetch_youtube_comments(video_id: str, max_comments: int = MAX_COMMENTS
             "part": "snippet",
             "videoId": video_id,
             "maxResults": min(max_comments, 100),
-            "key": api_key,
-        })
+        }, headers=youtube_auth(api_key))
         resp.raise_for_status()
         data = resp.json()
     return [

@@ -199,3 +199,7 @@ Reported hours can exceed 168 a week (open tabs, overlapping logins, shared IOD_
 
 ## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (analytics moved into User Management)
 At Rohit's request the analytics page is now a third tab on User Management, "Activity Analytics Dashboard", next to Activity; the separate menu entry and page are gone. Nothing changed on the server, so only Vercel needs promoting.
+
+## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (YouTube key no longer visible)
+The Source health panel (admins only) showed the app's YouTube access key inside failed-request messages, and the Render log recorded it with every YouTube request. The key is now sent as a hidden header, and keys are stripped from source errors when saved and when shown (`utils/redact.py`); the 9 messages already stored now show "[hidden]". Checked with a real YouTube request and 696 offline tests.
+To do: deploy Render, then Rohit replaces the key in Google Cloud and in Render, because old logs and stored messages still hold it.

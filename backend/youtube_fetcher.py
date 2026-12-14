@@ -14,6 +14,7 @@ from typing import Optional
 import httpx
 
 from source_health import record_error, record_success
+from utils.redact import youtube_auth
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +69,6 @@ def _search_youtube(query: str = None, channel_id: str = None,
         "type":       "video",
         "order":      "date",
         "maxResults": max_results,
-        "key":        key,
     }
     if query:
         params["q"] = query
@@ -77,7 +77,7 @@ def _search_youtube(query: str = None, channel_id: str = None,
 
     try:
         with httpx.Client(timeout=15) as client:
-            resp = client.get(YOUTUBE_SEARCH_URL, params=params)
+            resp = client.get(YOUTUBE_SEARCH_URL, params=params, headers=youtube_auth(key))
             resp.raise_for_status()
             data = resp.json()
 

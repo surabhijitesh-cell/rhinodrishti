@@ -6,6 +6,8 @@ Recording never raises — health bookkeeping must not break a fetch.
 import logging
 from datetime import datetime, timezone
 
+from utils.redact import redact_secrets
+
 logger = logging.getLogger(__name__)
 
 # How long each kind of source may stay silent before the monitor warns.
@@ -37,7 +39,7 @@ async def record_error(db, kind: str, name: str, error: str) -> None:
     try:
         await db.source_health.update_one(
             {"key": _key(kind, name)},
-            {"$set": {"kind": kind, "name": name, "last_error": str(error)[:300], "last_error_at": now},
+            {"$set": {"kind": kind, "name": name, "last_error": redact_secrets(error)[:300], "last_error_at": now},
              "$inc": {"error_count": 1}},
             upsert=True,
         )

@@ -355,6 +355,7 @@ _STATUS_ORDER = {"failing": 0, "silent": 1, "never": 2, "ok": 3}
 async def source_health_report():
     """Every tracked source with its health, problems first."""
     from source_health import health_status, SILENT_AFTER_HOURS, DEFAULT_SILENT_AFTER_HOURS
+    from utils.redact import redact_secrets
     now = datetime.now(timezone.utc)
     docs = await db.source_health.find({}, {"_id": 0}).to_list(2000)
     rows = []
@@ -368,7 +369,7 @@ async def source_health_report():
         rows.append({
             "kind": d.get("kind"), "name": d.get("name"), "status": status,
             "last_success": d.get("last_success"),
-            "last_error": d.get("last_error"), "last_error_at": d.get("last_error_at"),
+            "last_error": redact_secrets(d.get("last_error")), "last_error_at": d.get("last_error_at"),
             "last_items": d.get("last_items"),
             "silent_after_hours": SILENT_AFTER_HOURS.get(d.get("kind"), DEFAULT_SILENT_AFTER_HOURS),
         })
