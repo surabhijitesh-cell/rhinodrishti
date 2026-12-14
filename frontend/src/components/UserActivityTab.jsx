@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
 import { RefreshCw, Download, Circle } from "lucide-react";
-import { Link } from "react-router-dom";
 import axios from "axios";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card";
@@ -263,9 +262,6 @@ function ActivityReport({ api }) {
 export default function UserActivityTab({ api }) {
   return (
     <div className="space-y-4">
-      <Link to="/user-analytics" className="inline-block text-xs text-primary hover:underline" data-testid="open-user-analytics">
-        Open User Activity Analytics: weekly charts, A3 PDF and CSV
-      </Link>
       <OnlineUsers api={api} />
       <ActivityReport api={api} />
     </div>

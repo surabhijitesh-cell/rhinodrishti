@@ -8,7 +8,7 @@ import {
   Shield, LayoutDashboard, Newspaper, FileText, TrendingUp,
   Globe, Bell, ChevronLeft, ChevronRight, Sun, Moon, Search,
   Activity, Menu, X, Upload, GitBranch, Settings, Network, Key, BookOpen, Brain,
-  LogOut, Users, Megaphone, HelpCircle, RotateCcw, Target, Bot, CalendarDays, BarChart3
+  LogOut, Users, Megaphone, HelpCircle, RotateCcw, Target, Bot, CalendarDays
 } from "lucide-react";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -80,10 +80,6 @@ const ALL_NAV_ITEMS = [
     tooltip: "Admin only — create, deactivate and reset passwords for Analyst and Viewer accounts.",
   },
   {
-    path: "/user-analytics", label: "User Activity Analytics", icon: BarChart3, roles: ["admin"],
-    tooltip: "Admin only — weekly logins, ratings and active hours by user, with A3 PDF and CSV export.",
-  },
-  {
     path: "/admin", label: "API & Pipeline Monitor", icon: Activity, roles: ["admin"],
     tooltip: "Admin only — live API spend (Anthropic + Gemini + OpenAI) and filter cascade funnel stats.",
   },
@@ -107,7 +103,7 @@ const NAV_GROUPS = [
   { label: "Daily work", paths: ["/", "/alerts", "/feed", "/cross-border"] },
   { label: "Analysis", paths: ["/faultlines", "/trends", "/patterns", "/knowledge-graph"] },
   { label: "Briefs and reports", paths: ["/daily-brief", "/reports", "/report-agent"] },
-  { label: "Tools and admin", paths: ["/upload", "/keywords", "/training", "/user-management", "/user-analytics", "/admin", "/settings"] },
+  { label: "Tools and admin", paths: ["/upload", "/keywords", "/training", "/user-management", "/admin", "/settings"] },
   { label: null, paths: ["/updates", "/handbook"] },
 ];
 

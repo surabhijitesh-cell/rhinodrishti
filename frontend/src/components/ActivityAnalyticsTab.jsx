@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
-import LoadError from "../components/LoadError";
-import { Skeleton } from "../components/ui/skeleton";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../components/ui/select";
-import ActivityHeatmaps from "../components/analytics/ActivityHeatmaps";
-import AnalyticsControls from "../components/analytics/AnalyticsControls";
-import KpiCards from "../components/analytics/KpiCards";
-import WeekDetail from "../components/analytics/WeekDetail";
-import WeeklyRatingsChart from "../components/analytics/WeeklyRatingsChart";
-import WeeklyTrendChart from "../components/analytics/WeeklyTrendChart";
+import LoadError from "./LoadError";
+import { Skeleton } from "./ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import ActivityHeatmaps from "./analytics/ActivityHeatmaps";
+import AnalyticsControls from "./analytics/AnalyticsControls";
+import KpiCards from "./analytics/KpiCards";
+import WeekDetail from "./analytics/WeekDetail";
+import WeeklyRatingsChart from "./analytics/WeeklyRatingsChart";
+import WeeklyTrendChart from "./analytics/WeeklyTrendChart";
 import { DEFAULT_FILTERS, buildQuery, formatDay, periodProblem } from "../lib/activityAnalytics";
 import { downloadPdf } from "../lib/downloadPdf";
 import { formatIST } from "../lib/time";
@@ -75,7 +75,7 @@ function useAnalytics(api, query, problem) {
   return { ...state, retry };
 }
 
-export default function UserAnalytics({ api }) {
+export default function ActivityAnalyticsTab({ api }) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [openWeek, setOpenWeek] = useState(null);
   const [exporting, setExporting] = useState(null);
@@ -98,7 +98,7 @@ export default function UserAnalytics({ api }) {
     <div className="space-y-4" data-testid="user-analytics-page">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold uppercase tracking-tight font-['Barlow_Condensed']">User Activity Analytics</h1>
+          <h2 className="text-2xl font-bold uppercase tracking-tight font-['Barlow_Condensed']">Activity Analytics Dashboard</h2>
           <p className="text-xs font-mono uppercase tracking-[0.15em] text-muted-foreground mt-1">
             {usable ? `${formatDay(data.period.start)} to ${formatDay(data.period.end)} · ${data.period.completed_weeks} completed weeks` : "Weekly use by account"}
           </p>

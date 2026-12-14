@@ -196,3 +196,6 @@ Rohit decided Sarva Drishti must never touch Rhino's live code. Today's four reg
 ## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (User Activity Analytics)
 New admin page "User Activity Analytics" beside User Management: weekly ratings, trends and user-by-week tables, filters, A3 RESTRICTED PDF and CSV, all from the same login and action records as the weekly User Activity Summary. All 18 user rows in the three saved weekly PDFs (14 Sep to 4 Oct) match exactly. Weeks now run Monday to Sunday India time, in the weekly report too.
 Reported hours can exceed 168 a week (open tabs, overlapping logins, shared IOD_1 account): shown unchanged with a warning, with a corrected view beside it. From this release the app measures real use (mouse or keyboard in the last 5 minutes) and tags automated logins. Logout is still never recorded: the app drops the sign-in key before telling the server, and fixing it as is would sign out everyone sharing that account.
+
+## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (analytics moved into User Management)
+At Rohit's request the analytics page is now a third tab on User Management, "Activity Analytics Dashboard", next to Activity; the separate menu entry and page are gone. Nothing changed on the server, so only Vercel needs promoting.

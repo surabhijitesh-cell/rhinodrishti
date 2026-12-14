@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
-import { Users, Plus, Key, Trash2, Eye, EyeOff, Copy, RefreshCw, Check, Shield, Activity } from "lucide-react";
+import { Users, Plus, Key, Trash2, Eye, EyeOff, Copy, RefreshCw, Check, Shield, Activity, BarChart3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { toast } from "sonner";
 import axios from "axios";
 import UserActivityTab from "../components/UserActivityTab";
+import ActivityAnalyticsTab from "../components/ActivityAnalyticsTab";
 import LoadError from "../components/LoadError";
 import ConfirmAction from "../components/ConfirmAction";
 import { useAuth } from "../contexts/AuthContext";
@@ -216,7 +217,7 @@ export default function UserManagement({ api }) {
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-border">
+      <div className="flex flex-wrap border-b border-border">
         <button
           onClick={() => setActiveTab("users")}
           className={`px-4 py-2 text-xs uppercase tracking-wider font-mono border-b-2 flex items-center gap-1.5 ${
@@ -235,9 +236,19 @@ export default function UserManagement({ api }) {
         >
           <Activity size={13} /> Activity
         </button>
+        <button
+          onClick={() => setActiveTab("analytics")}
+          className={`px-4 py-2 text-xs uppercase tracking-wider font-mono border-b-2 flex items-center gap-1.5 ${
+            activeTab === "analytics" ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+          data-testid="tab-analytics"
+        >
+          <BarChart3 size={13} /> Activity Analytics Dashboard
+        </button>
       </div>
 
       {activeTab === "activity" && <UserActivityTab api={api} />}
+      {activeTab === "analytics" && <ActivityAnalyticsTab api={api} />}
 
       {activeTab === "users" && (
       <>
