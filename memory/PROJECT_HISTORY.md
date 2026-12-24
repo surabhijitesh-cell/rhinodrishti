@@ -203,3 +203,6 @@ At Rohit's request the analytics page is now a third tab on User Management, "Ac
 ## 2026-12-14 — fix/reports-bangladesh-myanmar-filter (YouTube key no longer visible)
 The Source health panel (admins only) showed the app's YouTube access key inside failed-request messages, and the Render log recorded it with every YouTube request. The key is now sent as a hidden header, and keys are stripped from source errors when saved and when shown (`utils/redact.py`); the 9 messages already stored now show "[hidden]". Checked with a real YouTube request and 696 offline tests.
 To do: deploy Render, then Rohit replaces the key in Google Cloud and in Render, because old logs and stored messages still hold it.
+
+## 2026-12-25 — fix/reports-bangladesh-myanmar-filter (SACHET comparison report)
+Compared RhinoDrishti with CyberJoar's SACHET brochure (6-page extract of a 10-page catalogue, set up for China/East Asia; most analyst tools claimed, not shown). Report `Claude outputs/RhinoDrishti_vs_SACHET_Comparison.docx` (+ PDF, 4 pages): common features, where each is ahead, and 9 ranked additions with page, reuse and size (top: Narrative Tracker, Source Credibility score, Go-Quiet alerts, Actor Dossier page). Report only: no app code or data changed.
