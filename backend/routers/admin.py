@@ -378,6 +378,22 @@ async def source_health_report():
             "needs_attention": counts["failing"] + counts["silent"]}
 
 
+@router.get("/admin/source-credibility")
+async def source_credibility_report():
+    """Scored sources, best first, plus how many lack enough data. Refreshed nightly."""
+    rows = await db.source_credibility.find({"score": {"$ne": None}}, {"_id": 0}).sort("score", -1).to_list(2000)
+    insufficient = await db.source_credibility.count_documents({"score": None})
+    updated = rows[0]["updated_at"] if rows else None
+    return {"sources": rows, "insufficient": insufficient, "updated_at": updated}
+
+
+@router.get("/admin/quiet-sources")
+async def quiet_sources_report():
+    """Busy sources that have gone quiet in the last 24 h while our collection works."""
+    from source_signals import cached_quiet_sources
+    return {"sources": await cached_quiet_sources(db)}
+
+
 # ── Filter threshold settings ─────────────────────────────────────────────────
 
 FILTER_SETTINGS_KEY = "filter_thresholds"

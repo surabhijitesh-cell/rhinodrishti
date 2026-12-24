@@ -13,6 +13,7 @@ import FeedbackWidget from "./FeedbackWidget";
 import Tip from "./Tip";
 import { useAuth } from "../contexts/AuthContext";
 import FlagButton from "./FlagButton";
+import { CredibilityBadge } from "./SourceSignals";
 import { formatIST, timeAgo } from "../lib/time";
 
 const THREAT_ICONS = {
@@ -244,9 +245,10 @@ export default function IntelligenceCard({ item, compact = false, api, feedbackD
             <h3 className="text-sm font-semibold leading-tight line-clamp-2" data-testid="card-title">
               {item.title}
             </h3>
-            <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground font-mono">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs text-muted-foreground font-mono">
               {sourceEmblem(item.source_type)}
               <span data-testid="card-source">{item.source}</span>
+              <CredibilityBadge api={api} source={item.source} />
               {item.comment_sentiment && (
                 <Tip text={`Comment sentiment from ${item.comment_sentiment.sample_size} scraped comments`} side="top">
                   <span className="inline-flex items-center gap-1.5" data-testid="card-sentiment">

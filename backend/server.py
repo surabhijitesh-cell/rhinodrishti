@@ -586,6 +586,14 @@ async def startup():
 
         scheduler.add_job(_run_fading_pass, 'interval', hours=1, id='fading_pass', start_date=_A)
 
+        # Source credibility: nightly at 02:30 IST (and once after boot if never calculated, below).
+        # Go-Quiet check: hourly. Both use stored records only, no AI calls.
+        from source_signals import refresh_credibility, alert_quiet_sources
+        scheduler.add_job(refresh_credibility, CronTrigger(hour=21, minute=0, timezone='UTC'), args=[db],
+                          id='source_credibility', misfire_grace_time=3600)
+        scheduler.add_job(alert_quiet_sources, 'interval', hours=1, args=[db], id='go_quiet_check', start_date=_A)
+
+
         # Daily low-severity hard-delete (runs at 02:00 IST = 20:30 UTC previous day)
         async def _delete_low_sev():
             try:
@@ -702,6 +710,14 @@ async def startup():
             return
         scheduler.start()
         asyncio.create_task(_catchup_after_boot(generate_scheduled_daily_brief, _run_faultline_pass))
+
+        async def _credibility_if_missing():
+            try:
+                if not await db.source_credibility.find_one({}, {"_id": 1}):
+                    await refresh_credibility(db)
+            except Exception as e:
+                logger.warning(f"Startup credibility check failed: {e}")
+        asyncio.create_task(_credibility_if_missing())
         logger.info("Scheduler: news(all sources)/30min, grassroots+established jobs removed, retry/15min, brief/0600 IST, embeddings/6hr, fusion/30min, youtube/4hr, telegram/1hr, apify_social/6hr (insta/fb/twitter), fading/1hr, relationships/nightly, faultlines/0600+1800 IST + incremental/4hr, credit_monitor/30min, strip_raw/24hr [firecrawl DISABLED]")
     except Exception as e:
         logger.warning(f"Scheduler setup failed: {e}")

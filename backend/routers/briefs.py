@@ -537,6 +537,19 @@ def generate_brief_pdf(brief: dict, date: str, total: int, critical: int, high: 
 
             self.ln(2)
 
+        def source_mark(self, item, indent):
+            """'Reported by N sources' when other outlets carried the story, else 'Single source'."""
+            sources = item.get('cluster_sources') or []
+            # cluster_size counts links; one outlet posting twice is still one source
+            outlets = len({s.get('source') for s in sources if s.get('source')}) if sources else (item.get('cluster_size') or 0)
+            self.set_font('Helvetica', 'I', 7)
+            if outlets > 1:
+                self.set_text_color(110, 110, 110)
+                self.cell(0, 3.5, f'{indent}Reported by {outlets} sources', new_x="LMARGIN", new_y="NEXT")
+            else:
+                self.set_text_color(170, 110, 20)
+                self.cell(0, 3.5, f'{indent}Single source - unconfirmed', new_x="LMARGIN", new_y="NEXT")
+
         def news_item_comprehensive(self, index, item):
             if self.get_y() > 240:
                 self.add_page()
@@ -575,11 +588,7 @@ def generate_brief_pdf(brief: dict, date: str, total: int, critical: int, high: 
                     tag_str = 'Faultlines: ' + ' | '.join(t['name'][:28] for t in other_tags[:3])
                     self.cell(0, 4, tag_str.encode('latin-1', 'pdf_safe').decode('latin-1'), new_x="LMARGIN", new_y="NEXT")
 
-            cluster_size = item.get('cluster_size', 0)
-            if cluster_size and cluster_size > 1:
-                self.set_font('Helvetica', 'I', 7)
-                self.set_text_color(110, 110, 110)
-                self.cell(0, 3.5, f'  Reported by {cluster_size} sources', new_x="LMARGIN", new_y="NEXT")
+            self.source_mark(item, '  ')
 
             if summary:
                 self.set_font('Helvetica', '', 8)
@@ -762,6 +771,7 @@ def generate_brief_pdf(brief: dict, date: str, total: int, critical: int, high: 
                     pdf.set_font('Helvetica', 'B', 9)
                     pdf.set_text_color(40, 60, 80)
                     pdf.multi_cell(0, 4.5, title_clean, new_x="LMARGIN", new_y="NEXT")
+                    pdf.source_mark(item, '     ')
                     # Faultline tags from previous 24h cycle
                     fl_tags = item.get('faultline_tags', [])
                     if fl_tags:
@@ -822,6 +832,7 @@ def generate_brief_pdf(brief: dict, date: str, total: int, critical: int, high: 
                 pdf.set_font('Helvetica', 'B', 9)
                 pdf.set_text_color(40, 60, 80)
                 pdf.multi_cell(0, 4.5, title_clean, new_x="LMARGIN", new_y="NEXT")
+                pdf.source_mark(item, '     ')
                 # Faultline tags
                 fl_tags = item.get('faultline_tags', [])
                 if fl_tags:

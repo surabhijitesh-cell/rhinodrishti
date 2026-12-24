@@ -23,6 +23,7 @@ import { Button } from "../components/ui/button";
 import { timeAgo } from "../lib/time";
 import LoadError from "../components/LoadError";
 import ConfirmAction from "../components/ConfirmAction";
+import { GoneQuietList, SourceCredibilityPanel } from "../components/SourceSignals";
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle,
   AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
@@ -775,6 +776,8 @@ function SourceHealthPanel({ api }) {
         )}
       </div>
 
+      <GoneQuietList api={api} />
+
       {failed && <LoadError what="source health" onRetry={load} />}
 
       {!failed && data && sources.length === 0 && (
@@ -983,6 +986,7 @@ export default function AdminMonitoring({ api }) {
 
       {/* ── Source health ── */}
       <SourceHealthPanel api={api} />
+      <SourceCredibilityPanel api={api} />
 
       <ModelTrialPanel api={api} />
 

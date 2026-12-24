@@ -15,6 +15,14 @@ async def get_sources():
     return {"sources": sources}
 
 
+@router.get("/sources/credibility")
+async def get_source_credibility():
+    """{source name: [score, band]} for every scored source, for the badge on story cards."""
+    rows = await db.source_credibility.find(
+        {"score": {"$ne": None}}, {"_id": 0, "source": 1, "score": 1, "band": 1}).to_list(5000)
+    return {"scores": {r["source"]: [r["score"], r["band"]] for r in rows}}
+
+
 @router.get("/twitter-accounts")
 async def get_twitter_accounts():
     return {"accounts": TWITTER_ACCOUNTS_TO_MONITOR}
