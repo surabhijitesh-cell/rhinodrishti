@@ -6,6 +6,7 @@ import asyncio
 import re
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import HTTPException
@@ -76,15 +77,12 @@ class _Store:
         return next(iter(self._hits(q)), None)
 
     async def update_many(self, q, change):
-        for d in self._hits(q):
+        hits = self._hits(q)
+        for d in hits:
             d.update(change["$set"])
             for key in change.get("$unset", {}):
                 d.pop(key, None)
-
-    async def update_one(self, q, change, upsert=False):
-        if not self._hits(q) and upsert:
-            self.docs.append({"keyword": q["keyword"], **change["$setOnInsert"]})
-        await self.update_many(q, change)
+        return SimpleNamespace(matched_count=len(hits))
 
     async def insert_one(self, doc):
         self.docs.append(doc)
@@ -134,3 +132,23 @@ def test_word_already_in_use_needs_no_swap_and_swapped_word_can_return(full_stor
     assert {k["keyword"] for k in asyncio.run(active(None))} == {"beta", "new word"}
     _add(keyword="alpha", replace="new word")
     assert {k["keyword"] for k in asyncio.run(active(None))} == {"beta", "alpha"}
+
+
+def test_any_word_can_be_removed_and_added_back(full_store):
+    store, active = full_store
+    _add(keyword="alpha")
+    asyncio.run(routes.remove_keyword({"keyword": "ALPHA"}))
+    assert [k["keyword"] for k in asyncio.run(active(None))] == ["beta", "Bangladesh Air Force"]
+    assert any(d["keyword"] == "alpha" for d in store.docs)
+    with pytest.raises(HTTPException) as err:
+        asyncio.run(routes.remove_keyword({"keyword": "alpha"}))
+    assert err.value.status_code == 404
+    _add(keyword="alpha", replace="beta")
+    assert {k["keyword"] for k in asyncio.run(active(None))} == {"alpha", "Bangladesh Air Force"}
+
+
+def test_removing_a_built_in_word_that_was_never_stored_sticks():
+    store = _Store([])
+    db = SimpleNamespace(keyword_store=store)
+    asyncio.run(kb.retire(db, {"keyword": "ambush", "type": "primary", "score": 70, "source": "seed"}))
+    assert store.docs[0]["retired"] and store.docs[0]["category"] == "primary"

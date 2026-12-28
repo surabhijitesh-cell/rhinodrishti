@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
-import { Key, RefreshCw, ArrowUpDown, Search, Plus, Loader2 } from "lucide-react";
+import { Key, RefreshCw, ArrowUpDown, Search, Plus, Loader2, X } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
@@ -54,10 +54,13 @@ export default function KeywordEngine({ api }) {
     if (notice || swap) addBox.current?.scrollIntoView({ block: "nearest" });
   }, [notice, swap]);
 
+  // Words being removed: a slower refresh from an earlier click must not flash them back.
+  const removing = useRef(new Set());
+
   const fetchKeywords = useCallback(async () => {
     try {
       const res = await axios.get(`${api}/keywords?limit=500`);
-      setKeywords(res.data.keywords || []);
+      setKeywords((res.data.keywords || []).filter(k => !removing.current.has(k.keyword)));
       setTypeBreakdown(res.data.type_breakdown || {});
       setCapacity(res.data.capacity || 500);
       setStoredTotal(res.data.stored_total || 0);
@@ -134,6 +137,20 @@ export default function KeywordEngine({ api }) {
     }
   };
 
+  const removeKeyword = async (keyword) => {
+    removing.current.add(keyword);
+    setKeywords(list => list.filter(k => k.keyword !== keyword));
+    try {
+      const res = await axios.post(`${api}/keywords/remove`, { keyword });
+      toast.success(res.data.message);
+    } catch (e) {
+      toast.error(e.response?.data?.detail || `Could not remove "${keyword}". Please try again.`);
+      removing.current.delete(keyword);
+    }
+    await Promise.all([fetchKeywords(), runSearch()]);
+    removing.current.delete(keyword);
+  };
+
   const handleAddKeyword = () => {
     const keyword = newKeyword.trim();
     if (keyword.length >= 2) addKeyword({ keyword, type: addType, score: parseInt(addScore, 10) });
@@ -167,7 +184,7 @@ export default function KeywordEngine({ api }) {
       >
         {kw.keyword}
         <span className={`text-[9px] font-bold ${scoreColor}`}>{kw.score}</span>
-        {inactive && <span className="text-[9px] text-muted-foreground">{kw.status === "retired" ? "swapped out" : "not in use"}</span>}
+        {inactive && <span className="text-[9px] text-muted-foreground">{kw.status === "retired" ? "removed" : "not in use"}</span>}
         {canPromote && (!kw.mine || inactive) && (
           <button
             type="button"
@@ -177,6 +194,17 @@ export default function KeywordEngine({ api }) {
             className="text-[9px] font-bold text-primary hover:underline disabled:opacity-50"
           >
             + Add to my list
+          </button>
+        )}
+        {canAdd && !inactive && (
+          <button
+            type="button"
+            onClick={() => removeKeyword(kw.keyword)}
+            aria-label={`Remove ${kw.keyword}`}
+            title={`Remove ${kw.keyword}`}
+            className="-mr-1 p-1 text-muted-foreground hover:text-red-400 focus-visible:text-red-400"
+          >
+            <X size={11} />
           </button>
         )}
       </span>

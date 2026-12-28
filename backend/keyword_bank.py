@@ -1,7 +1,7 @@
 """The active keyword list: at most MAX_KEYWORDS, the user's own words first.
 
 keyword_store holds every word the app has ever learned (10,000+). `added_at` marks a
-word a person added; `retired` marks one swapped out of the list. Nothing is deleted.
+word a person added; `retired` marks one removed or swapped out of the list. Nothing is deleted.
 """
 import asyncio
 import re
@@ -97,6 +97,17 @@ def weakest(active: list, uses: dict, count: int = 5) -> list:
 
 def exact(keyword: str) -> dict:
     return {"keyword": {"$regex": f"^{re.escape(keyword)}$", "$options": "i"}}
+
+
+async def retire(db, entry: dict) -> None:
+    """Take a word off the list, in every spelling. It stays stored so it can come back."""
+    now = datetime.now(timezone.utc).isoformat()
+    result = await db.keyword_store.update_many(
+        exact(entry["keyword"]), {"$set": {"retired": True, "retired_at": now}})
+    if not result.matched_count:  # built-in words may not be stored yet
+        await db.keyword_store.insert_one({
+            "keyword": entry["keyword"], "category": entry["type"], "score": entry["score"],
+            "source": entry["source"], "created_at": now, "retired": True, "retired_at": now})
 
 
 async def refresh_user_keywords(db) -> None:

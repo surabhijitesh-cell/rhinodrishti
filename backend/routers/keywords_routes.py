@@ -139,13 +139,7 @@ async def add_keyword_manually(body: dict):
     ) if known else await db.keyword_store.insert_one({
         "keyword": keyword, "category": kw_type, "score": score, "source": "manual", "added_at": now})
     if replaced:
-        # Built-in words may not be stored yet, hence the upsert.
-        await db.keyword_store.update_one(
-            {"keyword": replaced["keyword"]},
-            {"$set": {"retired": True, "retired_at": now},
-             "$setOnInsert": {"category": replaced["type"], "score": replaced["score"],
-                              "source": replaced["source"], "created_at": now}},
-            upsert=True)
+        await keyword_bank.retire(db, replaced)
     await keyword_bank.refresh_user_keywords(db)
 
     shown = known["keyword"] if known else keyword
@@ -155,3 +149,17 @@ async def add_keyword_manually(body: dict):
     if replaced:
         message += f", in place of '{replaced['keyword']}'"
     return {"message": message, "keyword": shown, "type": kw_type, "score": score}
+
+
+@router.post("/keywords/remove", dependencies=[Depends(require_analyst_or_admin)])
+async def remove_keyword(body: dict):
+    """Take any word off the list. It stays stored and can be added back."""
+    keyword = str(body.get("keyword") or "").strip()
+    active = {k["keyword"].lower(): k for k in await keyword_bank.active_keywords(db)}
+    entry = active.get(keyword.lower())
+    if not entry:
+        raise HTTPException(status_code=404, detail=f"'{keyword}' is not on the list")
+    await keyword_bank.retire(db, entry)
+    await keyword_bank.refresh_user_keywords(db)
+    logger.info(f"Keyword removed by user: '{entry['keyword']}'")
+    return {"message": f"'{entry['keyword']}' removed. Search for it to bring it back."}
