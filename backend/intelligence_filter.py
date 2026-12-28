@@ -228,6 +228,9 @@ _COMPILED_WB_PATTERNS = [re.compile(p, re.IGNORECASE) for p in REJECT_WORD_BOUND
 
 _KW_CACHE = {}
 
+# Words people added on the Keyword Engine page; set by keyword_bank.refresh_user_keywords.
+USER_KEYWORDS: tuple = ()
+
 
 def _kw_matcher(keywords):
     """(whole-word regex or None, non-ASCII keyword list) per keyword list; compiled once."""
@@ -316,6 +319,10 @@ def hard_filter(article: dict) -> tuple:
     hits = keyword_hits(text, HARD_ACCEPT_KEYWORDS)
     if hits:
         return True, f"hard_accept:{hits[0]}"
+
+    hits = keyword_hits(text, USER_KEYWORDS)
+    if hits:
+        return True, f"user_keyword:{hits[0]}"
 
     # RULE 4: Geographic relevance
     hits = keyword_hits(text, GEO_RELEVANT)

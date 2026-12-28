@@ -192,6 +192,8 @@ async def _fetch_named_sources_task(name_patterns: list[str]):
 
     try:
         from keyword_engine import generate_keywords, get_dynamic_keywords_for_matching
+        from keyword_bank import refresh_user_keywords
+        await refresh_user_keywords(db)
         keywords = await generate_keywords(db, use_ai=False)
         dynamic_kw_weights = get_dynamic_keywords_for_matching(keywords)
     except Exception:
@@ -367,6 +369,8 @@ async def _fetch_and_process_news_inner(source_filter: str = None):
         dynamic_kw_weights = None
         try:
             from keyword_engine import generate_keywords, get_dynamic_keywords_for_matching
+            from keyword_bank import refresh_user_keywords
+            await refresh_user_keywords(db)
             keywords = await generate_keywords(db, use_ai=False)
             dynamic_kw_weights = get_dynamic_keywords_for_matching(keywords)
             logger.info(f"Loaded {len(dynamic_kw_weights)} dynamic keywords for RSS filtering")
@@ -960,6 +964,8 @@ async def analyze_unprocessed_items():
     stage1_failopen = 0
 
     from intelligence_filter import hard_filter
+    from keyword_bank import refresh_user_keywords
+    await refresh_user_keywords(db)
 
     # Sort NEWEST first so today's news is always classified before old backlog items.
     # Without this sort, MongoDB returns items in insertion order (oldest first),

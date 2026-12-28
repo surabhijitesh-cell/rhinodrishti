@@ -586,11 +586,20 @@ async def generate_keywords(db, emergent_key: str = "", use_ai: bool = True,
     return final_keywords
 
 
+async def _user_words(db) -> set:
+    """Words a person added: learning must not overwrite their type, score or source."""
+    return {d["keyword"].lower() async for d in
+            db.keyword_store.find({"added_at": {"$exists": True}}, {"_id": 0, "keyword": 1})}
+
+
 async def store_keywords_to_db(db, keywords: list):
     """Persist generated keywords to MongoDB keyword_store collection."""
     now = datetime.now(timezone.utc).isoformat()
-    
+    user_words = await _user_words(db)
+
     for kw in keywords:
+        if kw["keyword"].lower() in user_words:
+            continue
         await db.keyword_store.update_one(
             {"keyword": kw["keyword"]},
             {"$set": {
@@ -658,7 +667,10 @@ async def adaptive_feedback(db, article: dict, classification_result: dict):
             if org and len(org) > 2:
                 new_keywords.append({"keyword": org, "type": "entity", "score": 65, "source": "adaptive"})
         
+        user_words = await _user_words(db) if new_keywords else set()
         for kw in new_keywords:
+            if kw["keyword"].lower() in user_words:
+                continue
             await db.keyword_store.update_one(
                 {"keyword": kw["keyword"]},
                 {"$set": {
@@ -682,8 +694,9 @@ def get_dynamic_keywords_for_matching(keywords: list) -> list:
 
 async def get_top_keywords_for_search(db, limit: int = 10, min_score: int = 40) -> list:
     """
-    Return top-scored keyword strings from db.keyword_store, suitable for use
-    as search queries on YouTube, Twitter, Firecrawl.
+    Return keyword strings from db.keyword_store for use as search queries on
+    YouTube and Firecrawl: half are the user's own words, taking turns, and the
+    rest are the top-scored ones.
 
     Falls back to SEED_KEYWORDS if the bank is empty or all below threshold —
     so social media searches always have *something* to search for, even on
@@ -695,8 +708,10 @@ async def get_top_keywords_for_search(db, limit: int = 10, min_score: int = 40) 
     """
     keywords = []
     try:
+        from keyword_bank import user_words_for_search
+        keywords = [k for k in await user_words_for_search(db, limit // 2) if 3 <= len(k) <= 80]
         cursor = db.keyword_store.find(
-            {"score": {"$gte": min_score}},
+            {"score": {"$gte": min_score}, "retired": {"$ne": True}},
             {"_id": 0, "keyword": 1, "score": 1, "category": 1},
         ).sort("score", -1).limit(limit * 2)  # over-fetch, then dedupe
         async for doc in cursor:

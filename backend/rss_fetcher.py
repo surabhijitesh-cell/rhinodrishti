@@ -367,8 +367,9 @@ def is_ner_relevant(article: dict, dynamic_keyword_weights: list = None) -> bool
             return True
     
     # Fallback to static keywords
-    from intelligence_filter import has_keyword
-    return has_keyword(text, ALL_KEYWORDS)
+    import intelligence_filter
+    return (intelligence_filter.has_keyword(text, ALL_KEYWORDS)
+            or intelligence_filter.has_keyword(text, intelligence_filter.USER_KEYWORDS))
 
 
 async def fetch_all_feeds(progress_callback=None, sources=None, dynamic_keyword_weights=None, db=None) -> list:

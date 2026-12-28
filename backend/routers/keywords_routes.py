@@ -1,12 +1,19 @@
 """Keyword Engine endpoints."""
-from fastapi import APIRouter, Query, BackgroundTasks, Depends
-from utils.roles import require_analyst_or_admin
-from typing import Optional
-import os
 import re
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+import keyword_bank
+from keyword_engine import MAX_KEYWORDS
 from shared import db, logger
+from utils.roles import require_analyst_or_admin
 
 router = APIRouter()
+
+SEARCH_LIMIT = 200
+VALID_TYPES = ["primary", "entity", "geo", "cross_border", "emerging", "expanded"]
 
 
 @router.get("/keywords")
@@ -15,55 +22,51 @@ async def get_keywords(
     min_score: int = Query(0, ge=0, le=100),
     limit: int = Query(100, ge=1, le=500),
 ):
-    from keyword_engine import generate_keywords
-
-    keywords = await generate_keywords(db, use_ai=False)
-
-    stored = await db.keyword_store.find(
-        {"score": {"$gte": min_score}},
-        {"_id": 0}
-    ).sort("score", -1).limit(500).to_list(500)
-
-    kw_map = {k["keyword"].lower(): k for k in keywords}
-
-    for sk in stored:
-        key = sk.get("keyword", "").lower()
-        if key in kw_map:
-            if sk.get("score", 0) > kw_map[key]["score"]:
-                kw_map[key]["score"] = sk["score"]
-                kw_map[key]["source"] = sk.get("source", kw_map[key].get("source", ""))
-        else:
-            kw_map[key] = {
-                "keyword": sk.get("keyword", ""),
-                "type": sk.get("category", "primary"),
-                "score": sk.get("score", 50),
-                "source": sk.get("source", "stored"),
-            }
-
-    result = sorted(kw_map.values(), key=lambda k: k["score"], reverse=True)
-
-    if type:
-        result = [k for k in result if k["type"] == type]
-
-    result = [k for k in result if k["score"] >= min_score][:limit]
-
+    """The active list: the user's own words first, then the best-scored others."""
+    active = await keyword_bank.active_keywords(db)
+    result = [k for k in active if k["score"] >= min_score and (not type or k["type"] == type)][:limit]
     type_counts = {}
     for k in result:
-        t = k["type"]
-        type_counts[t] = type_counts.get(t, 0) + 1
-
+        type_counts[k["type"]] = type_counts.get(k["type"], 0) + 1
     return {
         "keywords": result,
         "count": len(result),
         "type_breakdown": type_counts,
+        "capacity": MAX_KEYWORDS,
+        "stored_total": await db.keyword_store.estimated_document_count(),
     }
+
+
+@router.get("/keywords/search")
+async def search_keywords(q: str = Query(..., min_length=2, max_length=100)):
+    """Search every stored keyword, not only the active list."""
+    active = {k["keyword"].lower(): k for k in await keyword_bank.active_keywords(db)}
+    term = q.strip().lower()
+    match = {"keyword": {"$regex": re.escape(term), "$options": "i"}}
+    docs = await db.keyword_store.find(match, {"_id": 0}).sort("score", -1).limit(SEARCH_LIMIT).to_list(SEARCH_LIMIT)
+    found = {k: {**v, "status": "active"} for k, v in active.items() if term in k}
+    for d in docs:
+        found.setdefault(d["keyword"].lower(), {
+            **keyword_bank.to_entry(d), "status": "retired" if d.get("retired") else "background"})
+    total = await db.keyword_store.count_documents(match)
+    return {
+        "keywords": sorted(found.values(), key=lambda k: (k["status"] != "active", -k["score"], k["keyword"].lower())),
+        "total": max(total, len(found)),
+    }
+
+
+@router.get("/keywords/replacements", dependencies=[Depends(require_analyst_or_admin)])
+async def suggest_replacements():
+    """The active words mentioned least in recent stories, lowest score first among equals."""
+    active = await keyword_bank.active_keywords(db)
+    uses = await keyword_bank.recent_uses(db, [k["keyword"] for k in active])
+    return {"candidates": keyword_bank.weakest(active, uses), "days": keyword_bank.USE_WINDOW_DAYS}
 
 
 @router.post("/keywords/refresh", dependencies=[Depends(require_analyst_or_admin)])
 async def refresh_keywords():
     """Runs the AI keyword refresh (two short model calls) and reports the
     outcome, or HTTP 502 if the AI steps failed and produced nothing."""
-    from fastapi import HTTPException
     from keyword_engine import generate_keywords, store_keywords_to_db, _keyword_cache
 
     _keyword_cache["generated_at"] = None
@@ -97,40 +100,58 @@ async def refresh_keywords():
 
 @router.post("/keywords/add", dependencies=[Depends(require_analyst_or_admin)])
 async def add_keyword_manually(body: dict):
-    keyword = (body.get("keyword") or "").strip()
-    if not keyword or len(keyword) < 2:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=400, detail="Keyword must be at least 2 characters")
+    """Put a word on the user's list, even if the app already knew it.
+
+    409 detail is {"reason": "exists" | "full", "message": ...}. When the list is full,
+    `replace` names the active word to swap out.
+    """
+    keyword = str(body.get("keyword") or "").strip()
+    if not 2 <= len(keyword) <= 80:
+        raise HTTPException(status_code=400, detail="Keyword must be 2 to 80 characters")
 
     kw_type = body.get("type", "primary")
     score = body.get("score", 60)
     if not isinstance(score, int) or score < 1 or score > 100:
-        from fastapi import HTTPException
         raise HTTPException(status_code=400, detail="Score must be integer 1-100")
+    if kw_type not in VALID_TYPES:
+        raise HTTPException(status_code=400, detail=f"Type must be one of {VALID_TYPES}")
 
-    valid_types = ["primary", "entity", "geo", "cross_border", "emerging", "expanded"]
-    if kw_type not in valid_types:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=400, detail=f"Type must be one of {valid_types}")
+    active = {k["keyword"].lower(): k for k in await keyword_bank.active_keywords(db)}
+    current = active.get(keyword.lower())
+    if current and current["mine"]:
+        raise HTTPException(status_code=409, detail={
+            "reason": "exists", "message": f"'{current['keyword']}' is already on your list"})
 
-    # Check if keyword already exists
-    existing = await db.keyword_store.find_one(
-        {"keyword": {"$regex": f"^{re.escape(keyword)}$", "$options": "i"}},
-        {"_id": 0}
-    )
-    if existing:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=409, detail=f"Keyword '{keyword}' already exists")
+    now = datetime.now(timezone.utc).isoformat()
+    replaced = None
+    if not current and len(active) >= MAX_KEYWORDS:
+        replaced = active.get(str(body.get("replace") or "").strip().lower())
+        if not replaced:
+            raise HTTPException(status_code=409, detail={
+                "reason": "full", "message": f"The list is full ({MAX_KEYWORDS} keywords)"})
 
-    from datetime import datetime, timezone
-    doc = {
-        "keyword": keyword,
-        "category": kw_type,
-        "score": score,
-        "source": "manual",
-        "added_at": datetime.now(timezone.utc).isoformat(),
-    }
-    await db.keyword_store.insert_one(doc)
+    known = await db.keyword_store.find_one(keyword_bank.exact(keyword), {"_id": 0, "keyword": 1})
+    # Every spelling of a known word is claimed, so no copy differing only in capitals stays behind.
+    await db.keyword_store.update_many(
+        keyword_bank.exact(keyword),
+        {"$set": {"category": kw_type, "score": score, "source": "manual", "added_at": now},
+         "$unset": {"retired": ""}},
+    ) if known else await db.keyword_store.insert_one({
+        "keyword": keyword, "category": kw_type, "score": score, "source": "manual", "added_at": now})
+    if replaced:
+        # Built-in words may not be stored yet, hence the upsert.
+        await db.keyword_store.update_one(
+            {"keyword": replaced["keyword"]},
+            {"$set": {"retired": True, "retired_at": now},
+             "$setOnInsert": {"category": replaced["type"], "score": replaced["score"],
+                              "source": replaced["source"], "created_at": now}},
+            upsert=True)
+    await keyword_bank.refresh_user_keywords(db)
 
-    logger.info(f"Manual keyword added: '{keyword}' type={kw_type} score={score}")
-    return {"message": f"Keyword '{keyword}' added", "keyword": keyword, "type": kw_type, "score": score}
+    shown = known["keyword"] if known else keyword
+    logger.info(f"Keyword added by user: '{shown}' type={kw_type} score={score}"
+                + (f", replacing '{replaced['keyword']}'" if replaced else ""))
+    message = f"'{shown}' is now on your list"
+    if replaced:
+        message += f", in place of '{replaced['keyword']}'"
+    return {"message": message, "keyword": shown, "type": kw_type, "score": score}

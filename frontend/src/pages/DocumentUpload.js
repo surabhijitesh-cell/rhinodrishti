@@ -268,7 +268,7 @@ function AnalysisCard({ doc, onDelete, onAddToFeed, onReanalyze, api }) {
                     disabled={addingKw}
                     onClick={async () => {
                       setAddingKw(true);
-                      let added = 0, skipped = 0;
+                      let added = 0, skipped = 0, noRoom = 0;
                       for (const entry of selectedKw) {
                         const [type, keyword] = entry.split("|");
                         const clean = keyword.replace(/\s*\(.*?\)\s*/g, "").trim();
@@ -276,10 +276,11 @@ function AnalysisCard({ doc, onDelete, onAddToFeed, onReanalyze, api }) {
                         try {
                           await axios.post(`${api}/keywords/add`, { keyword: clean, type, score: 70 });
                           added++;
-                        } catch { skipped++; }
+                        } catch (e) { e.response?.data?.detail?.reason === "full" ? noRoom++ : skipped++; }
                       }
                       if (added > 0) toast.success(`${added} keyword${added > 1 ? "s" : ""} added to keyword bank`);
                       if (skipped > 0) toast.info(`${skipped} skipped (duplicates or too short)`);
+                      if (noRoom > 0) toast.error(`${noRoom} not added: the keyword list is full. Add them on the Keyword Engine page, where you can choose what to replace.`);
                       setSelectedKw(new Set());
                       setAddingKw(false);
                     }}
