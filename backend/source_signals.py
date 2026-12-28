@@ -14,6 +14,7 @@ collector is never reported as silence.
 import logging
 from datetime import datetime, timedelta, timezone
 from statistics import median
+from pymongo import UpdateOne
 
 logger = logging.getLogger(__name__)
 
@@ -113,9 +114,11 @@ async def refresh_credibility(db) -> dict:
         now = datetime.now(timezone.utc)
         rows = await compute_credibility(db, now)
         stamp = now.isoformat()
-        for r in rows:
-            await db.source_credibility.update_one(
-                {"source": r["source"]}, {"$set": {**r, "updated_at": stamp}}, upsert=True)
+        # one round trip: thousands of single upserts got cut off by a restart mid-loop
+        if rows:
+            await db.source_credibility.bulk_write([
+                UpdateOne({"source": r["source"]}, {"$set": {**r, "updated_at": stamp}}, upsert=True)
+                for r in rows], ordered=False)
         await db.source_credibility.delete_many({"updated_at": {"$lt": stamp}})  # sources gone from the window
         scored = sum(1 for r in rows if r["score"] is not None)
         logger.info(f"Source credibility refreshed: {scored} scored of {len(rows)} sources")
