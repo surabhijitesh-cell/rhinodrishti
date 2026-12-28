@@ -217,3 +217,5 @@ Added words now pass the first news filter and take turns in 5 of the 10 YouTube
 
 ## 2026-12-28 — fix/reports-bangladesh-myanmar-filter (Remove button on every keyword)
 Analysts and admins can remove any word from the 500-word list with a small x. The word is only marked `retired`, so search finds it and can bring it back; the next best-scored learned word fills the space, so the list stays full. The fixed word lists inside the news filter are separate and unchanged by a removal.
+
+- 2026-12-28: Live check after deploy found the Source credibility table only half filled (4,259 of 8,473 sources, 29 scored instead of 53); a restart cut off the one-by-one save. Scores are now saved in one step (ac4ec35); the table fills fully at the next nightly run (21:00 UTC). No Gone-quiet alerts sent yet.
